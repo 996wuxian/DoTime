@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { TodoItem } from "./TodoItem";
+import * as taskActionMenu from "./TaskActionMenu";
 import type { Todo, TodoSubtask } from "../types";
 import type { ComponentProps } from "react";
 
@@ -24,7 +25,7 @@ function render(overrides: Partial<Todo> = {}, props: Partial<ComponentProps<typ
   return renderToStaticMarkup(<TodoItem
     todo={{ ...todo, ...overrides }} liveElapsed={60} remaining={240}
     onStart={noop} onPause={noop} onStop={noop} onToggle={noop} onRemove={noop} onEdit={noop} onReset={noop}
-    onUpdateComment={noop} onUpdateImages={noop} onToggleFavorite={noop} onPin={noop}
+    onUpdateComment={noop} onUpdateImages={noop} onToggleFavorite={noop} onCopy={noop} onPin={noop}
     onAddSubtask={noop} onEditSubtask={noop} onSyncSubtask={noop} onToggleSubtask={noop} onRemoveSubtask={noop}
     onReorderSubtask={noop} onStartSubtask={noop} onPauseSubtask={noop} onStopSubtask={noop}
     onDragHandlePointerDown={noop} {...props}
@@ -37,10 +38,30 @@ describe("简洁任务卡片", () => {
     for (const label of ["标记完成", "编辑待办", "开始待办计时", "拖拽排序", "待办更多操作"]) {
       expect(html).toContain(`aria-label="${label}"`);
     }
-    for (const label of ["添加子待办", "添加评论", "收藏待办", "删除待办", "重置倒计时和计时", "待开始"]) {
+    for (const label of ["添加子待办", "添加评论", "收藏待办", "复制待办", "删除待办", "重置倒计时和计时", "待开始"]) {
       expect(html).not.toContain(label);
     }
     expect(html).toContain('aria-haspopup="menu"');
+  });
+
+  it.each([
+    { favorite: false, favoriteLabel: "收藏待办" },
+    { favorite: true, favoriteLabel: "取消收藏待办" },
+  ])("将复制待办放在$favoriteLabel下方并接通回调", ({ favorite, favoriteLabel }) => {
+    const onCopy = vi.fn();
+    const menu = vi.spyOn(taskActionMenu, "TaskActionMenu");
+    try {
+      render({ favorite }, { onCopy });
+      const [{ actions }] = menu.mock.calls[0];
+      const favoriteIndex = actions.findIndex(({ label }) => label === favoriteLabel);
+      expect(favoriteIndex).toBeGreaterThanOrEqual(0);
+      const copyAction = actions[favoriteIndex + 1];
+      expect(copyAction.label).toBe("复制待办");
+      copyAction.onSelect();
+      expect(onCopy).toHaveBeenCalledOnce();
+    } finally {
+      menu.mockRestore();
+    }
   });
 
   it("计时中的卡片保留暂停入口，已结束的耗时只显示一次", () => {

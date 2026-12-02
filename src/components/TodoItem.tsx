@@ -19,6 +19,7 @@ import {
   IconBell,
   IconBookmark,
   IconCheck,
+  IconClipboardText,
   IconClock,
   IconClockHour4,
   IconChevronDown,
@@ -63,6 +64,7 @@ interface TodoItemProps {
   onUpdateComment: (comment: string) => void;
   onUpdateImages: (images: TodoImage[]) => void;
   onToggleFavorite: () => void;
+  onCopy: () => void;
   onPin: () => void;
   onToggleBatchSelect?: () => void;
   onAddSubtask: (parentSubtaskId: string | null) => void;
@@ -529,6 +531,7 @@ export function TodoItem({
   onUpdateComment,
   onUpdateImages,
   onToggleFavorite,
+  onCopy,
   onPin,
   onToggleBatchSelect,
   onAddSubtask,
@@ -970,6 +973,7 @@ export function TodoItem({
               } },
               { label: todoComment ? "编辑评论" : "添加评论", icon: <IconMessageCircle size={16} />, onSelect: handleOpenCommentEditor },
               { label: todo.favorite ? "取消收藏待办" : "收藏待办", icon: <IconBookmark size={16} />, onSelect: onToggleFavorite },
+              { label: "复制待办", icon: <IconClipboardText size={16} />, onSelect: onCopy },
               { label: isPinned ? "取消固定待办窗口" : "固定待办到新窗口", icon: <IconPin size={16} />, onSelect: onPin },
               ...(todo.isTiming ? [{ label: "结束待办计时", icon: <IconPlayerStop size={16} />, onSelect: onStop }] : []),
               ...(timeTrackingEnabled ? [{ label: "重置倒计时和计时", icon: <IconRepeat size={16} />, onSelect: onReset }] : []),

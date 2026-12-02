@@ -1691,7 +1691,16 @@ function App() {
     setSelectedTodoIds(new Set());
   };
 
-  const handleBatchCopy = async () => {
+  const copyTodoText = async (text: string, successMessage: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showGlobalToast(successMessage, "success");
+    } catch {
+      showGlobalToast("复制待办失败，请重试", "error");
+    }
+  };
+
+  const handleBatchCopy = () => {
     const lines: string[] = [];
     for (const item of dayTimelineItems) {
       if (item.type === "todo" && selectedTodoIds.has(item.todo.id)) {
@@ -1701,12 +1710,7 @@ function App() {
     }
     if (lines.length === 0) return;
 
-    try {
-      await navigator.clipboard.writeText(lines.join("\n"));
-      showGlobalToast(`已复制 ${lines.length} 个待办`, "success");
-    } catch {
-      showGlobalToast("复制待办失败，请重试", "error");
-    }
+    void copyTodoText(lines.join("\n"), `已复制 ${lines.length} 个待办`);
   };
 
   const handleBatchComplete = () => {
@@ -2898,6 +2902,7 @@ function App() {
                             updateTodoImages(todo.id, images)
                           }
                           onToggleFavorite={() => toggleFavorite(todo.id)}
+                          onCopy={() => void copyTodoText(todo.title, "已复制待办标题")}
                           onPin={() => void togglePinnedTodoWindow(todo)}
                           onToggleBatchSelect={() =>
                             handleToggleBatchSelect(todo.id)
