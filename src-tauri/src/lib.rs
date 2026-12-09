@@ -37,6 +37,7 @@ const PINNED_SUBTASKS_MAX_COLLAPSED_ITEMS: usize = 3;
 const PINNED_TODOS_UPDATED_EVENT: &str = "dotime-pinned-todos-updated";
 const PINNED_LAYOUT_UPDATED_EVENT: &str = "dotime-pinned-layout-updated";
 const CLIPBOARD_POLL_INTERVAL_MS: u64 = 800;
+#[cfg(windows)]
 const CLIPBOARD_MAX_IMAGE_BYTES: usize = 12 * 1024 * 1024;
 const CLIPBOARD_HISTORY_LIMIT: usize = 100;
 const CLIPBOARD_HISTORY_FILE: &str = "clipboard-history.json";

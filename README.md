@@ -2,6 +2,15 @@
 
 doTime 是一款基于 **Tauri 2 + React 19 + TypeScript** 的本地桌面待办与计时应用。它把每日待办、倒计时、耗时统计、计划视图、日复盘、搜索、收藏、模板和本地数据导出放在一个轻量窗口里，适合需要持续跟踪工作节奏的人。
 
+## 下载安装
+
+从 [GitHub Releases](https://github.com/996wuxian/DoTime/releases) 下载对应系统的安装包。
+
+- **Windows** 使用 EXE 或 MSI。已有用户继续使用原来的安装包类型。
+- **macOS 13.3 及以上** 使用 `doTime_<版本>_universal.dmg`，同一个包支持 Apple Silicon 和 Intel。打开 DMG，把 doTime 拖到「应用程序」。
+
+macOS 安装包使用临时签名。首次打开时，如果系统提示无法验证开发者，确认安装包来自项目发布页后，可在「系统设置 → 隐私与安全性」中选择「仍要打开」。剪贴板历史和悬浮窗口不透明度调节目前仅支持 Windows。
+
 ## 每日待办与倒计时
 
 ![每日待办与倒计时](docs/images/01-daily-todos.png)
@@ -86,13 +95,13 @@ doTime 不依赖 MySQL、PostgreSQL、SQLite 等数据库，也不需要安装�
 - 未提交的表单与图片草稿使用本机 IndexedDB 保存，成功提交后清除对应草稿
 - 应用数据只保存在当前电脑和当前系统用户目录中
 
-## 发布带签名的 Windows 更新
+## 发布安装包和应用内更新
 
-GitHub Actions 从 package.json 读取版本号，生成 EXE、MSI、签名和 latest.json。工作流校验草稿 Release 的更新清单后再公开。已发布的版本会跳过，首次带签名发布时需要递增版本号。
+GitHub Actions 从 package.json 读取版本号，生成 Windows EXE、MSI 和 macOS 通用 DMG，以及两个平台的更新签名和 `latest.json`。工作流校验草稿 Release 的安装包和更新清单后再公开。发布新包时需要递增版本号，已公开的版本会跳过。
 
 - doTime 的公开验签密钥已写入 src-tauri/tauri.conf.json。后续发布需要一直使用同一把私钥，旧客户端才能验证新版本。
 - 在 [DoTime Actions Secrets](https://github.com/996wuxian/DoTime/settings/secrets/actions) 保存对应私钥的文件内容，名称为 TAURI_SIGNING_PRIVATE_KEY。密钥有密码时，将密码另存为 TAURI_SIGNING_PRIVATE_KEY_PASSWORD。请在仓库外留存私钥备份。
-- 本地生成签名安装包时，将 TAURI_SIGNING_PRIVATE_KEY 环境变量指向本机私钥文件后运行 npm run tauri:build。有密码时也需要设置 TAURI_SIGNING_PRIVATE_KEY_PASSWORD。
+- 本地生成带更新签名的产物时，将 TAURI_SIGNING_PRIVATE_KEY 环境变量指向本机私钥文件后运行 npm run tauri:build。有密码时也需要设置 TAURI_SIGNING_PRIVATE_KEY_PASSWORD。应用内更新签名用于校验下载内容，macOS 的开发者签名和 Apple 公证由系统独立校验。
 - 使用旧版下载功能的用户，先从 GitHub Release 下载并覆盖安装首个签名版本。使用 NSIS 的用户继续选 EXE，使用 MSI 的用户继续选 MSI。后续可在设置中点击「下载并安装」。
 
 ## 开发
@@ -125,6 +134,13 @@ cargo clippy --all-targets --all-features -- -D warnings
 
 ```bash
 npm run tauri:build
+```
+
+在装有 Xcode 命令行工具的 Mac 上，可生成用于本地验证的通用 DMG。GitHub Actions 的 CI 也会生成同类安装包并上传为 `doTime-macOS-universal` 构建产物。
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm run tauri:build -- --target universal-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
 
 ## 技术栈

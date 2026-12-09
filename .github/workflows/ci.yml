@@ -32,3 +32,32 @@ jobs:
       - name: Lint Rust
         working-directory: src-tauri
         run: cargo clippy --all-targets --all-features -- -D warnings
+
+  verify-macos:
+    name: Verify universal macOS installer
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - run: npm ci
+      - name: Build DMG without release secrets
+        run: npm run tauri:build -- --target universal-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Verify binary architectures, app signature, and disk image
+        run: |
+          bundle=src-tauri/target/universal-apple-darwin/release/bundle
+          app="$bundle/macos/doTime.app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
+          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/$executable"
+          codesign --verify --deep --strict "$app"
+          hdiutil verify "$bundle"/dmg/doTime_*_universal.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doTime-macOS-universal
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/doTime_*_universal.dmg
+          if-no-files-found: error

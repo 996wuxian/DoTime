@@ -10,13 +10,17 @@ on:
       - .github/workflows/release.yml
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
   publish-windows:
-    name: Build and publish Windows package
+    name: Build signed Windows installers
     runs-on: windows-latest
+    outputs:
+      release-id: ${{ steps.tauri.outputs.releaseId }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
     permissions:
       contents: write
     env:
@@ -125,6 +129,7 @@ jobs:
           }
 
       - name: Build signed installers and upload to draft release
+        id: tauri
         if: steps.release.outputs.exists != 'true'
         uses: tauri-apps/tauri-action@v1
         env:
@@ -141,27 +146,101 @@ jobs:
           releaseDraft: true
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}
 
-      - name: Verify updater manifest and publish release
+      - name: Verify draft release ID
         if: steps.release.outputs.exists != 'true'
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_ID: ${{ steps.tauri.outputs.releaseId }}
         run: |
-          $json = gh release download $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern latest.json --output -
+          if ($env:RELEASE_ID -notmatch '^\d+$') { throw 'Tauri Action did not return a release ID.' }
+
+  publish-macos:
+    name: Build macOS installer and publish release
+    needs: publish-windows
+    if: needs.publish-windows.outputs.release-id != ''
+    runs-on: macos-15
+    permissions:
+      contents: write
+    env:
+      CARGO_HTTP_TIMEOUT: 120
+      CARGO_NET_RETRY: 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - name: Cache Rust dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-
+      - run: npm ci
+      - run: npm run sync:version
+      - name: Build universal DMG and signed updater archive
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tauriScript: npm run tauri:cli --
+          args: --target universal-apple-darwin
+          releaseId: ${{ needs.publish-windows.outputs.release-id }}
+          releaseBody: Automated release from package.json version ${{ needs.publish-windows.outputs.version }}.
+          uploadUpdaterJson: true
+
+      - name: Verify installers and updater manifest before publishing
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.publish-windows.outputs.release-id }}
+          RELEASE_TAG: ${{ needs.publish-windows.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.publish-windows.outputs.version }}
+        run: |
+          $releasePath = "repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID"
+          $releaseJson = gh api $releasePath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $release = ($releaseJson -join [Environment]::NewLine) | ConvertFrom-Json
+          if (-not $release.draft -or $release.tag_name -cne $env:RELEASE_TAG) {
+            throw 'Tauri Action did not return the expected draft release.'
+          }
+          $assets = @($release.assets | Where-Object { $_.state -eq 'uploaded' -and $_.size -gt 0 })
+          $dmg = "doTime_${env:RELEASE_VERSION}_universal.dmg"
+          if ($dmg -cnotin $assets.name) {
+            throw "Missing macOS installer: $dmg."
+          }
+          $manifestAsset = $assets | Where-Object { $_.name -ceq 'latest.json' }
+          if (-not $manifestAsset) { throw 'Missing updater manifest.' }
+          $json = gh api -H 'Accept: application/octet-stream' "repos/$env:GITHUB_REPOSITORY/releases/assets/$($manifestAsset.id)"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $manifest = ($json -join [Environment]::NewLine) | ConvertFrom-Json
-          if (($manifest.version -replace '^v', '') -ne $env:RELEASE_TAG.Substring(1)) {
+          if (($manifest.version -replace '^v', '') -cne $env:RELEASE_VERSION) {
             throw 'Updater manifest version does not match the release tag.'
           }
-          $assetsJson = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$env:RELEASE_TAG" --jq ".assets"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $assets = ($assetsJson -join [Environment]::NewLine) | ConvertFrom-Json
-          foreach ($target in @('windows-x86_64', 'windows-x86_64-nsis', 'windows-x86_64-msi')) {
+          $expectedPackages = @{
+            'windows-x86_64' = '*.exe'
+            'windows-x86_64-nsis' = '*.exe'
+            'windows-x86_64-msi' = '*.msi'
+            'darwin-aarch64' = '*.app.tar.gz'
+            'darwin-aarch64-app' = '*.app.tar.gz'
+            'darwin-x86_64' = '*.app.tar.gz'
+            'darwin-x86_64-app' = '*.app.tar.gz'
+          }
+          foreach ($target in $expectedPackages.Keys) {
             $package = $manifest.platforms.$target
-            if (-not $package.signature -or $package.url -notin $assets.url) {
+            $asset = $assets | Where-Object { $_.url -ceq $package.url -and $_.name -like $expectedPackages[$target] }
+            if (-not $package.signature -or -not $asset) {
               throw "Missing signed update package for $target."
             }
           }
-          gh release edit $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --draft=false
+          gh api $releasePath --method PATCH -F draft=false --jq .html_url
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
