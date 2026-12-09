@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isBackupRestoreInProgress } from "../data/backupRestore";
+import { mirrorAllDataFiles } from "../data/fileStorage";
 import {
   UPDATE_PROGRESS_EVENT,
   checkForUpdates,
   downloadUpdate,
+  installUpdate,
   isDesktopApp,
-  openUpdateDownloadDirectory,
   openUpdateReleasePage,
-  type DownloadedUpdate,
   type UpdateDownloadProgress,
   type UpdateInfo,
 } from "../utils/appUpdates";
 
-type UpdateStatus = "idle" | "checking" | "current" | "available" | "downloading" | "downloaded" | "error";
+type UpdateStatus = "idle" | "checking" | "current" | "available" | "downloading" | "installing" | "error";
 
 function errorMessage(error: unknown, fallback: string) {
   return typeof error === "string" ? error : error instanceof Error ? error.message : fallback;
@@ -20,7 +21,6 @@ function errorMessage(error: unknown, fallback: string) {
 export function useAppUpdates() {
   const [status, setStatus] = useState<UpdateStatus>("idle");
   const [info, setInfo] = useState<UpdateInfo | null>(null);
-  const [downloaded, setDownloaded] = useState<DownloadedUpdate | null>(null);
   const [progress, setProgress] = useState<UpdateDownloadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
@@ -53,7 +53,6 @@ export function useAppUpdates() {
     busy.current = true;
     setStatus("checking");
     setInfo(null);
-    setDownloaded(null);
     setProgress(null);
     setError(null);
     try {
@@ -74,20 +73,33 @@ export function useAppUpdates() {
     if (isDesktopApp()) void check();
   }, [check]);
 
-  const download = useCallback(async () => {
-    if (busy.current || !info?.hasUpdate || !info.assetName) return;
+  const applyUpdate = useCallback(async () => {
+    if (busy.current || !info?.hasUpdate) return;
+    const version = info.latestVersion;
     busy.current = true;
     setStatus("downloading");
-    setProgress({ downloadedBytes: 0, totalBytes: info.assetSize ?? 0 });
+    setProgress(null);
     setError(null);
     try {
-      const result = await downloadUpdate();
+      await downloadUpdate(version);
       if (!mounted.current) return;
-      setDownloaded(result);
-      setStatus("downloaded");
+      if (isBackupRestoreInProgress()) {
+        throw new Error("正在恢复备份，请在恢复完成后重试更新。");
+      }
+      setStatus("installing");
+      try {
+        await mirrorAllDataFiles();
+      } catch {
+        throw new Error("保存待办和模板文件失败，请确认数据目录可写后重试更新。");
+      }
+      if (!mounted.current) return;
+      if (isBackupRestoreInProgress()) {
+        throw new Error("正在恢复备份，请在恢复完成后重试更新。");
+      }
+      await installUpdate(version);
     } catch (error) {
       if (!mounted.current) return;
-      setError(errorMessage(error, "安装包下载失败，请前往 GitHub 发布页下载。"));
+      setError(errorMessage(error, "更新未能完成，请前往 GitHub 下载。"));
       setStatus("error");
     } finally {
       busy.current = false;
@@ -102,13 +114,5 @@ export function useAppUpdates() {
     }
   }, [info]);
 
-  const openDownloadDirectory = useCallback(async () => {
-    try {
-      await openUpdateDownloadDirectory();
-    } catch (error) {
-      if (mounted.current) setError(errorMessage(error, "无法打开下载文件夹。"));
-    }
-  }, []);
-
-  return { status, info, downloaded, progress, error, check, download, openReleasePage, openDownloadDirectory };
+  return { status, info, progress, error, check, applyUpdate, openReleasePage };
 }

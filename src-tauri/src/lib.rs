@@ -3002,6 +3002,7 @@ pub fn run() {
     }));
 
     builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(ReminderState(Mutex::new(None)))
         .manage(updates::UpdateState::default())
         .manage(ReminderScheduleState(reminder_schedule_sender))
@@ -3085,7 +3086,7 @@ pub fn run() {
             auto_backup::open_auto_backup_directory,
             updates::check_for_updates,
             updates::download_update,
-            updates::open_update_download_directory,
+            updates::install_update,
             set_window_opacity,
             debug_log,
             set_pinned_window_frame,

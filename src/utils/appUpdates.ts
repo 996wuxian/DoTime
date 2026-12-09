@@ -9,19 +9,11 @@ export type UpdateInfo = {
   latestVersion: string;
   hasUpdate: boolean;
   releaseUrl: string;
-  publishedAt: string | null;
-  assetName: string | null;
-  assetSize: number | null;
 };
 
 export type UpdateDownloadProgress = {
   downloadedBytes: number;
   totalBytes: number;
-};
-
-export type DownloadedUpdate = {
-  fileName: string;
-  filePath: string;
 };
 
 export function isDesktopApp(): boolean {
@@ -35,8 +27,12 @@ export function checkForUpdates() {
   return invoke<UpdateInfo>("check_for_updates");
 }
 
-export function downloadUpdate() {
-  return invoke<DownloadedUpdate>("download_update");
+export function downloadUpdate(version: string) {
+  return invoke<void>("download_update", { version });
+}
+
+export function installUpdate(version: string) {
+  return invoke<void>("install_update", { version });
 }
 
 export async function openUpdateReleasePage(url = APP_DOWNLOAD_URL) {
@@ -45,12 +41,4 @@ export async function openUpdateReleasePage(url = APP_DOWNLOAD_URL) {
   } else {
     window.open(url, "_blank", "noopener,noreferrer");
   }
-}
-
-export function openUpdateDownloadDirectory() {
-  return invoke("open_update_download_directory");
-}
-
-export function formatDownloadSize(bytes: number) {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

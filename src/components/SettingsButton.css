@@ -438,7 +438,6 @@
 .settings-update__heading,
 .settings-update__actions,
 .settings-update__status,
-.settings-update__downloaded p,
 .settings-update__progress > div {
   display: flex;
   align-items: center;
@@ -456,9 +455,7 @@
 }
 
 .settings-update__heading p,
-.settings-update__hint,
-.settings-update__progress small,
-.settings-update__downloaded small {
+.settings-update__hint {
   margin: 5px 0 0;
   color: var(--text-muted);
   font-size: 0.72rem;
@@ -510,8 +507,7 @@
   border-radius: 3px;
 }
 
-.settings-update__progress,
-.settings-update__downloaded {
+.settings-update__progress {
   margin-top: 12px;
   padding: 12px;
   border: 1px solid var(--border);
@@ -545,19 +541,6 @@
 .settings-update__progress progress::-webkit-progress-value {
   border-radius: 999px;
   background: var(--primary);
-}
-
-.settings-update__downloaded p {
-  margin: 0;
-  color: var(--success);
-  font-size: 0.78rem;
-}
-
-.settings-update__downloaded > span {
-  display: block;
-  margin-top: 6px;
-  overflow-wrap: anywhere;
-  font-size: 0.75rem;
 }
 
 .settings-update__error {

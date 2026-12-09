@@ -42,6 +42,7 @@ import {
 import { useTodoImageSrc } from "../hooks/useTodoImageSrc";
 import { MAX_TODO_IMAGES } from "../utils/todoImages";
 import { TaskActionMenu } from "./TaskActionMenu";
+import { TodoTitleButton } from "./TodoTitleButton";
 
 interface TodoItemProps {
   todo: Todo;
@@ -351,15 +352,13 @@ function SubtaskRow({
 
         <>
           <div className="todo-subtask__main">
-            <button
-              type="button"
+            <TodoTitleButton
+              title={subtask.title}
               className={`todo-subtask__title urgency-title--${subtask.urgency} ${
                 subtask.completed ? "is-completed" : ""
               }`}
               onClick={() => onToggle(subtask.id)}
-            >
-              {subtask.title}
-            </button>
+            />
             <span
               className={`urgency-icon urgency-icon--${subtask.urgency} todo-subtask__urgency-icon`}
               title={`紧急程度：${URGENCY_LABELS[subtask.urgency]}`}
@@ -806,15 +805,12 @@ export function TodoItem({
         <div className="todo-item__main">
           <div className="todo-item__title-row">
             <h3 className="todo-item__title">
-              <button
-                type="button"
+              <TodoTitleButton
+                title={todo.title}
                 className={`todo-item__title-btn urgency-title--${todo.urgency}`}
                 onClick={onToggle}
-                aria-label={todo.completed ? "标记未完成" : "标记完成"}
-                title={todo.completed ? "标记未完成" : "标记完成"}
-              >
-                {todo.title}
-              </button>
+                actionLabel={todo.completed ? "标记未完成" : "标记完成"}
+              />
             </h3>
             {todo.favorite && (
               <span className="todo-item__state-icon" role="img" aria-label="已收藏" title="已收藏">

@@ -46,18 +46,28 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          $ErrorActionPreference = "Continue"
-          gh release view "${{ steps.version.outputs.tag }}" --repo "$env:GITHUB_REPOSITORY" *> $null
-          $releaseExists = $LASTEXITCODE -eq 0
-          $global:LASTEXITCODE = 0
+          $url = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$env:RELEASE_TAG"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          $response = Invoke-WebRequest -Uri $url -Headers $headers -TimeoutSec 30 -SkipHttpErrorCheck
+          if ($response.StatusCode -eq 404) {
+            'exists=false' >> $env:GITHUB_OUTPUT
+            exit 0
+          }
+          if ($response.StatusCode -ne 200) { throw "GitHub release lookup failed: HTTP $($response.StatusCode)" }
+          $release = $response.Content | ConvertFrom-Json
+          $published = -not $release.draft
+          "exists=$($published.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
-          if ($releaseExists) {
-            "exists=true" >> $env:GITHUB_OUTPUT
-            Write-Host "Release ${{ steps.version.outputs.tag }} already exists. Skip publishing."
-          } else {
-            "exists=false" >> $env:GITHUB_OUTPUT
-            Write-Host "Release ${{ steps.version.outputs.tag }} does not exist. Continue publishing."
+      - name: Verify updater signing secret
+        if: steps.release.outputs.exists != 'true'
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            throw 'Missing repository secret TAURI_SIGNING_PRIVATE_KEY.'
           }
 
       - name: Setup Node.js
@@ -114,15 +124,44 @@ jobs:
             Start-Sleep -Seconds 20
           }
 
-      - name: Publish Tauri release
+      - name: Build signed installers and upload to draft release
         if: steps.release.outputs.exists != 'true'
         uses: tauri-apps/tauri-action@v1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: npm run tauri:cli --
           tagName: ${{ steps.version.outputs.tag }}
           releaseName: doTime ${{ steps.version.outputs.tag }}
           releaseBody: Automated release from package.json version ${{ steps.version.outputs.version }}.
-          releaseDraft: false
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true
+          releaseDraft: true
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}
+
+      - name: Verify updater manifest and publish release
+        if: steps.release.outputs.exists != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          $json = gh release download $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern latest.json --output -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $manifest = ($json -join [Environment]::NewLine) | ConvertFrom-Json
+          if (($manifest.version -replace '^v', '') -ne $env:RELEASE_TAG.Substring(1)) {
+            throw 'Updater manifest version does not match the release tag.'
+          }
+          $assetsJson = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$env:RELEASE_TAG" --jq ".assets"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $assets = ($assetsJson -join [Environment]::NewLine) | ConvertFrom-Json
+          foreach ($target in @('windows-x86_64', 'windows-x86_64-nsis', 'windows-x86_64-msi')) {
+            $package = $manifest.platforms.$target
+            if (-not $package.signature -or $package.url -notin $assets.url) {
+              throw "Missing signed update package for $target."
+            }
+          }
+          gh release edit $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --draft=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

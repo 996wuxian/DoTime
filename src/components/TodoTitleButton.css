@@ -1,0 +1,63 @@
+.todo-title-tooltip {
+  --tooltip-bg: color-mix(in srgb, var(--bg-elevated), var(--primary) 5%);
+  --tooltip-border: color-mix(in srgb, var(--bg-elevated), var(--primary) 27%);
+  position: fixed;
+  z-index: 200;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 20px));
+  border: 1px solid var(--tooltip-border);
+  border-radius: var(--radius-sm);
+  background: var(--tooltip-bg);
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  box-shadow: var(--shadow);
+  animation: todo-title-tooltip-in 120ms ease-out;
+}
+
+.todo-title-tooltip::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 9px;
+}
+
+.todo-title-tooltip[data-placement="above"]::before {
+  inset: 100% 0 auto;
+}
+
+.todo-title-tooltip__arrow {
+  position: absolute;
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid var(--tooltip-border);
+  border-left: 1px solid var(--tooltip-border);
+  background: var(--tooltip-bg);
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.todo-title-tooltip[data-placement="above"] .todo-title-tooltip__arrow {
+  top: auto;
+  bottom: -4px;
+  transform: translateX(-50%) rotate(225deg);
+}
+
+.todo-title-tooltip__text {
+  max-height: calc(100vh - 20px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 9px 13px;
+  white-space: pre-wrap;
+}
+
+@keyframes todo-title-tooltip-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .todo-title-tooltip {
+    animation: none;
+  }
+}

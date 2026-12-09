@@ -59,7 +59,7 @@ doTime 是一款基于 **Tauri 2 + React 19 + TypeScript** 的本地桌面待办
 - 任务模板：保存常用任务设置，快速创建重复工作项
 - 重复任务：支持每天、工作日、每周指定星期、每月指定日期
 - 定时提醒：支持自定义提醒时间和稍后提醒
-- 版本更新：在设置中检查 GitHub 正式版本，下载适合当前系统的安装包；无法下载时可打开发布页手动下载
+- 版本更新：在设置中检查 GitHub 正式版本，下载并校验安装包后直接安装，完成后自动重启；也可打开发布页手动下载安装包
 - 迷你模式：窗口置顶、透明度调节、顶部自动收起；取消固定后再次固定时恢复之前的不透明度
 - 草稿保留：新建、编辑与子待办表单自动保存草稿，切换页面或重启后可继续，支持明确放弃草稿
 - 数据管理：导出含待办、子待办、模板、排序和图片的可恢复 JSON 备份，也可导出当前日期或全部日期的 TXT 阅读文档
@@ -85,6 +85,15 @@ doTime 不依赖 MySQL、PostgreSQL、SQLite 等数据库，也不需要安装�
 - TXT 文档使用 UTF-8，适合阅读和归档，不能用于恢复
 - 未提交的表单与图片草稿使用本机 IndexedDB 保存，成功提交后清除对应草稿
 - 应用数据只保存在当前电脑和当前系统用户目录中
+
+## 发布带签名的 Windows 更新
+
+GitHub Actions 从 package.json 读取版本号，生成 EXE、MSI、签名和 latest.json。工作流校验草稿 Release 的更新清单后再公开。已发布的版本会跳过，首次带签名发布时需要递增版本号。
+
+- doTime 的公开验签密钥已写入 src-tauri/tauri.conf.json。后续发布需要一直使用同一把私钥，旧客户端才能验证新版本。
+- 在 [DoTime Actions Secrets](https://github.com/996wuxian/DoTime/settings/secrets/actions) 保存对应私钥的文件内容，名称为 TAURI_SIGNING_PRIVATE_KEY。密钥有密码时，将密码另存为 TAURI_SIGNING_PRIVATE_KEY_PASSWORD。请在仓库外留存私钥备份。
+- 本地生成签名安装包时，将 TAURI_SIGNING_PRIVATE_KEY 环境变量指向本机私钥文件后运行 npm run tauri:build。有密码时也需要设置 TAURI_SIGNING_PRIVATE_KEY_PASSWORD。
+- 使用旧版下载功能的用户，先从 GitHub Release 下载并覆盖安装首个签名版本。使用 NSIS 的用户继续选 EXE，使用 MSI 的用户继续选 MSI。后续可在设置中点击「下载并安装」。
 
 ## 开发
 

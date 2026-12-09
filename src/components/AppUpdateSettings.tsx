@@ -1,25 +1,27 @@
 import { useEffect, useRef } from "react";
 import type { useAppUpdates } from "../hooks/useAppUpdates";
-import { formatDownloadSize } from "../utils/appUpdates";
 import { IconCircleCheck, IconDownload } from "./icons";
 
 export function AppUpdateSettings({ updates }: { updates: ReturnType<typeof useAppUpdates> }) {
-  const { status, info, downloaded, progress, error } = updates;
+  const { status, info, progress, error } = updates;
   const sectionRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (status !== "idle") sectionRef.current?.scrollIntoView({ block: "nearest" });
   }, [status]);
-  const busy = status === "checking" || status === "downloading";
+
+  const busy = status === "checking" || status === "downloading" || status === "installing";
   const percent = progress && progress.totalBytes > 0
-    ? Math.min(99, Math.floor(progress.downloadedBytes / progress.totalBytes * 100))
-    : 0;
+    ? Math.min(100, Math.floor(progress.downloadedBytes / progress.totalBytes * 100))
+    : undefined;
   const message = status === "checking"
     ? "正在检查 GitHub 最新版本…"
     : status === "current"
       ? "当前已是最新版本"
-      : info?.hasUpdate
-        ? `发现新版本 v${info.latestVersion}`
-        : "手动检查 GitHub 上的最新正式版本";
+      : status === "installing"
+        ? "正在启动安装程序…"
+        : info?.hasUpdate
+          ? `发现新版本 v${info.latestVersion}`
+          : "检查 GitHub 上的最新正式版本";
 
   return (
     <section ref={sectionRef} className="settings-update" aria-labelledby="settings-update-title">
@@ -38,42 +40,24 @@ export function AppUpdateSettings({ updates }: { updates: ReturnType<typeof useA
         <span>{message}</span>
       </div>
 
-      {info?.hasUpdate && status !== "downloaded" && (
-        <p className="settings-update__hint">
-          {info.assetName
-            ? `安装包${info.assetSize ? ` ${formatDownloadSize(info.assetSize)}` : ""} · 保存到下载目录中的 doTime 文件夹`
-            : "暂未提供适合当前系统的安装包，请前往 GitHub 发布页选择下载。"}
-        </p>
+      {info?.hasUpdate && (
+        <p className="settings-update__hint">更新包校验通过后会开始安装。安装期间 doTime 会关闭，完成后自动重开。</p>
       )}
 
       {status === "downloading" && (
         <div className="settings-update__progress">
-          <div><span>正在下载…</span><span>{percent}%</span></div>
+          <div><span>正在下载并校验更新包…</span>{percent != null && <span>{percent}%</span>}</div>
           <progress aria-label="安装包下载进度" max={100} value={percent} />
-          <small>下载完成后运行安装包即可更新，关闭设置后下载会继续。</small>
-        </div>
-      )}
-
-      {downloaded && status === "downloaded" && (
-        <div className="settings-update__downloaded" role="status">
-          <p><IconCircleCheck size={16} />安装包已下载</p>
-          <span title={downloaded.filePath}>{downloaded.fileName}</span>
-          <small>打开下载文件夹，运行安装包完成更新。</small>
         </div>
       )}
 
       {error && <p className="settings-update__error" role="alert">{error}</p>}
 
       <div className="settings-update__actions">
-        {info?.hasUpdate && info.assetName && status !== "downloaded" && (
-          <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void updates.download()}>
+        {info?.hasUpdate && (
+          <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void updates.applyUpdate()}>
             <IconDownload size={15} />
-            {status === "downloading" ? "正在下载…" : status === "error" ? "重试下载" : "下载新版本"}
-          </button>
-        )}
-        {status === "downloaded" && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => void updates.openDownloadDirectory()}>
-            打开下载文件夹
+            {status === "downloading" ? "正在下载…" : status === "installing" ? "正在安装…" : status === "error" ? "重试更新" : "下载并安装"}
           </button>
         )}
         <button type="button" className="settings-update__link" onClick={() => void updates.openReleasePage()}>
