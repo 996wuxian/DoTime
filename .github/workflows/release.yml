@@ -192,7 +192,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tauriScript: npm run tauri:cli --
+          tauriScript: npm run tauri:cli
           args: --target universal-apple-darwin
           releaseId: ${{ needs.publish-windows.outputs.release-id }}
           releaseBody: Automated release from package.json version ${{ needs.publish-windows.outputs.version }}.
