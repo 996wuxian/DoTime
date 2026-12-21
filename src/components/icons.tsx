@@ -54,6 +54,7 @@ import {
   IconPlayerStop as TbPlayerStop,
   IconPlayerStopFilled as TbPlayerStopFilled,
   IconPlus as TbPlus,
+  IconRecycle as TbRecycle,
   IconRepeat as TbRepeat,
   IconSquare as TbSquare,
   IconSun as TbSun,
@@ -163,6 +164,7 @@ export const IconBell = wrap(TbBell);
 export const IconBellRinging = wrap(TbBellRinging);
 export const IconBookmark = wrap(TbBookmark);
 export const IconAlarmSnooze = wrap(TbAlarmSnooze);
+export const IconRecycle = wrap(TbRecycle);
 export const IconRepeat = wrap(TbRepeat);
 export const IconDatabaseExport = wrap(TbDatabaseExport);
 export const IconDownload = wrap(TbDownload);

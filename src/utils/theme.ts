@@ -52,8 +52,8 @@ export const THEME_ACCENT_PRESETS: readonly ThemeAccentPreset[] = [
   {
     id: "default",
     label: "默认配色",
-    description: "亮色青碧 / 暗色晴蓝",
-    swatch: "linear-gradient(135deg, #0f766e 50%, #6ea8ff 50%)",
+    description: "极简炭黑 / 纯净灰白",
+    swatch: "linear-gradient(135deg, #1e2024 50%, #9ca3af 50%)",
   },
   {
     id: "ocean",
@@ -357,10 +357,10 @@ export function getThemeAccentPreviewColor(
     return normalizeHexColor(accent.color) ?? DEFAULT_CUSTOM_ACCENT_COLOR;
   }
   if (accent.presetId === "default") {
-    return theme === "light" ? "#0f766e" : "#6ea8ff";
+    return theme === "light" ? "#272b34" : "#e5e7eb";
   }
   const preset = PRESET_MAP.get(accent.presetId);
-  if (!preset) return theme === "light" ? "#0f766e" : "#6ea8ff";
+  if (!preset) return theme === "light" ? "#272b34" : "#e5e7eb";
   return (theme === "light" ? preset.light : preset.dark) ?? preset.swatch;
 }
 
@@ -432,9 +432,9 @@ export function applyTheme(theme: ThemeMode, accent: ThemeAccentSetting = loadTh
   document.documentElement.setAttribute("data-theme", theme);
   document.documentElement.style.colorScheme = theme;
   document.documentElement.style.background =
-    theme === "light" ? "#f4f7fb" : "#0b0d12";
+    theme === "light" ? "#eef0f2" : "#0b0c0f";
   if (document.body) {
-    document.body.style.background = theme === "light" ? "#f4f7fb" : "#0b0d12";
+    document.body.style.background = theme === "light" ? "#eef0f2" : "#0b0c0f";
   }
   applyThemeAccent(accent, theme);
 }

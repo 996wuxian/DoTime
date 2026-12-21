@@ -126,7 +126,7 @@ export function DailyReview({
           <strong>
             {review.elapsedSeconds > 0
               ? formatDurationCompact(review.elapsedSeconds)
-              : "--"}
+              : "—"}
           </strong>
         </article>
         <article className="review-metric is-warning">

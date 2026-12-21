@@ -97,6 +97,7 @@ import {
   WINDOW_OPACITY_STORAGE_KEY,
 } from "./utils/windowOpacity";
 import "./App.css";
+import "./styles/shell-polish.css";
 
 const TODO_HIGHLIGHT_MS = 2000;
 const TODO_DRAG_LONG_PRESS_MS = 180;
@@ -2332,23 +2333,13 @@ function App() {
     );
   }
 
+  const completionRate =
+    stats.total > 0 ? Math.round((stats.done / stats.total) * 100) : 0;
+
   return (
-    <div className="app">
-      <header
-        className="titlebar"
-        data-tauri-drag-region
-      >
-        <div
-          className="brand"
-          data-tauri-drag-region
-        >
-          <img
-            src="/logo.png"
-            alt="doTime"
-            className="app-logo"
-            draggable={false}
-            data-tauri-drag-region
-          />
+    <div className="app app-shell">
+      <header className="titlebar" data-tauri-drag-region>
+        <div className="brand" data-tauri-drag-region>
           <button
             type="button"
             className="brand__title-button"
@@ -2359,7 +2350,12 @@ function App() {
             title="关于 doTime"
           >
             <span className="brand__title-group">
-              <h1 className="brand__title">doTime</h1>
+              <img
+                src="/brand/dotime-wordmark.png"
+                alt="doTime"
+                className="brand__wordmark"
+                draggable={false}
+              />
               {updates.info?.hasUpdate && (
                 <span className="brand__update-badge" title={`发现新版本 v${updates.info.latestVersion}`}>
                   new
@@ -2369,85 +2365,30 @@ function App() {
           </button>
         </div>
 
-        <div
-          className="titlebar-drag"
-          data-tauri-drag-region
-          onDoubleClick={() => void toggleMaximizeFromTitlebar()}
-        />
-
-        <div className="titlebar-actions">
-          <SettingsButton updates={updates} />
-          <StickyNoteLauncher />
-          <button
-            type="button"
-            className="btn btn-ghost btn-icon-only clipboard-window-toggle"
-            onClick={() => void showClipboardWindow()}
-            aria-label="打开剪贴板窗口"
-            title="剪贴板"
-          >
-            <IconClipboardText size={17} />
-          </button>
-          <section
-            className={`stats-row ${
-              stats.totalActual > 0 ? "stats-row--has-duration" : ""
-            }`}
-            aria-label="日期统计"
-            data-tauri-drag-region
-          >
-            <div className="stat-card" title="待办" data-tauri-drag-region>
-              <span className="stat-card__icon">
-                <IconListCheck size={14} />
-              </span>
-              <span className="stat-card__label">待办</span>
-              <span className="stat-card__value">{stats.total}</span>
-            </div>
-            <div className="stat-card" title="已完成" data-tauri-drag-region>
-              <span className="stat-card__icon stat-card__icon--success">
-                <IconCircleCheck size={14} />
-              </span>
-              <span className="stat-card__label">已完成</span>
-              <span className="stat-card__value">{stats.done}</span>
-            </div>
-            <div className="stat-card" title="计时中" data-tauri-drag-region>
-              <span className="stat-card__icon stat-card__icon--primary">
-                <IconClockHour4 size={14} />
-              </span>
-              <span className="stat-card__label">计时中</span>
-              <span className="stat-card__value">{stats.timing}</span>
-            </div>
-            <div className="stat-card" title="总耗时" data-tauri-drag-region>
-              <span className="stat-card__icon">
-                <IconClockHour4 size={14} />
-              </span>
-              <span className="stat-card__label">总耗时</span>
-              <span className="stat-card__value stat-card__value--sm">
-                {stats.totalActual > 0
-                  ? formatDurationCompact(stats.totalActual)
-                  : "—"}
-              </span>
-            </div>
-          </section>
-          <DateNavigator
-            value={selectedDate}
-            todoSummaries={todoDateSummaries}
-            onChange={setSelectedDate}
-          />
-          <div className="titlebar-tool-group" role="group" aria-label="数据与视图工具">
-            <DataActions
-              automaticBackup={automaticBackup}
-              notice={storageNotice}
-              selectedDate={selectedDate}
-              selectedTodoCount={dayTodos.length}
-              onExportAll={exportTodosData}
-              onExportSelectedDate={exportSelectedDateData}
-              onExportBackup={async () => JSON.stringify(await createAppBackup(getAppDataDocument(), templates), null, 2)}
-              onRestoreBackup={(backup) => restoreAppBackup(backup, getAppDataDocument(), templates)}
-              onCleanupImages={() => cleanupStoredTodoImages(imageTodos)}
-            />
-            <RecycleBin entries={trash} todos={allTodos} onRestore={restoreTrashEntries} onPurge={purgeTrashEntries} />
+        <nav className="titlebar-nav" aria-label="主视图切换">
+          <div className="view-tabs" role="tablist" aria-label="页面导航">
             <button
               type="button"
-              className={`btn btn-ghost btn-icon-only statistics-toggle ${
+              role="tab"
+              aria-selected={mainView === "todos"}
+              className={`view-tab ${mainView === "todos" ? "is-active" : ""}`}
+              onClick={() => {
+                setMainView("todos");
+                setTodoFormOpen(false);
+                setEditingTodoId(null);
+                setSubtaskEditorTarget(null);
+              }}
+              aria-label="待办列表"
+              title="待办"
+            >
+              <IconListCheck size={15} />
+              <span>待办</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mainView === "statistics"}
+              className={`view-tab statistics-toggle ${
                 mainView === "statistics" ? "is-active" : ""
               }`}
               onClick={() => {
@@ -2458,14 +2399,16 @@ function App() {
                 setEditingTodoId(null);
               }}
               aria-label={mainView === "statistics" ? "返回待办" : "查看耗时统计"}
-              aria-pressed={mainView === "statistics"}
               title={mainView === "statistics" ? "返回待办" : "耗时统计"}
             >
-              <IconChartBar size={17} />
+              <IconChartBar size={15} />
+              <span>统计</span>
             </button>
             <button
               type="button"
-              className={`btn btn-ghost btn-icon-only plan-toggle ${
+              role="tab"
+              aria-selected={mainView === "plan"}
+              className={`view-tab plan-toggle ${
                 mainView === "plan" ? "is-active" : ""
               }`}
               onClick={() => {
@@ -2476,14 +2419,16 @@ function App() {
                 setSubtaskEditorTarget(null);
               }}
               aria-label={mainView === "plan" ? "返回待办" : "查看计划视图"}
-              aria-pressed={mainView === "plan"}
               title={mainView === "plan" ? "返回待办" : "计划视图"}
             >
-              <IconCalendarEvent size={17} />
+              <IconCalendarEvent size={15} />
+              <span>计划</span>
             </button>
             <button
               type="button"
-              className={`btn btn-ghost btn-icon-only review-toggle ${
+              role="tab"
+              aria-selected={mainView === "review"}
+              className={`view-tab review-toggle ${
                 mainView === "review" ? "is-active" : ""
               }`}
               onClick={() => {
@@ -2493,21 +2438,28 @@ function App() {
                 setSubtaskEditorTarget(null);
               }}
               aria-label={mainView === "review" ? "返回待办" : "查看日复盘"}
-              aria-pressed={mainView === "review"}
               title={mainView === "review" ? "返回待办" : "日复盘"}
             >
-              <IconClipboardText size={17} />
+              <IconClipboardText size={15} />
+              <span>复盘</span>
             </button>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary btn-icon-only titlebar-add-todo"
-            onClick={() => handleOpenNewTodo(true)}
-            aria-label="新建待办"
-            title="新建待办"
-          >
-            <IconPlus size={17} />
-          </button>
+        </nav>
+
+        <div
+          className="titlebar-actions"
+          data-tauri-drag-region
+          onDoubleClick={(event) => {
+            if (event.target === event.currentTarget) {
+              void toggleMaximizeFromTitlebar();
+            }
+          }}
+        >
+          <DateNavigator
+            value={selectedDate}
+            todoSummaries={todoDateSummaries}
+            onChange={setSelectedDate}
+          />
           <GlobalSearch
             todos={allTodos}
             anchorDate={selectedDate}
@@ -2521,6 +2473,65 @@ function App() {
               flashTodo(todo.id);
             }}
           />
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon-only dock-toggle"
+            onClick={() => void handleEnterMiniMode()}
+            disabled={!canEnterMiniMode}
+            aria-label={
+              canEnterMiniMode
+                ? "进入顶部迷你模式"
+                : "暂无未完成待办，无法进入顶部迷你模式"
+            }
+            title={canEnterMiniMode ? "进入顶部迷你模式" : "暂无未完成待办"}
+          >
+            <IconDockTop size={17} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon-only theme-toggle"
+            onClick={() =>
+              setTheme((currentTheme) => {
+                const nextTheme = toggleTheme(currentTheme);
+                saveTheme(nextTheme);
+                return nextTheme;
+              })
+            }
+            aria-label={theme === "dark" ? "切换亮色" : "切换暗色"}
+            title={theme === "dark" ? "切换亮色" : "切换暗色"}
+          >
+            {theme === "dark" ? (
+              <IconThemeSun size={17} />
+            ) : (
+              <IconThemeMoon size={17} />
+            )}
+          </button>
+        </div>
+        <WindowControls />
+      </header>
+
+      <aside className="app-dock" aria-label="快捷工具栏">
+        <div className="app-dock__group">
+          <button
+            type="button"
+            className="app-dock__primary titlebar-add-todo"
+            onClick={() => handleOpenNewTodo(true)}
+            aria-label="新建待办"
+            title="新建待办"
+          >
+            <IconPlus size={19} />
+          </button>
+          <span className="app-dock__divider" aria-hidden />
+          <StickyNoteLauncher />
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon-only clipboard-window-toggle"
+            onClick={() => void showClipboardWindow()}
+            aria-label="打开剪贴板窗口"
+            title="剪贴板"
+          >
+            <IconClipboardText size={18} />
+          </button>
           <div className="favorites-menu" ref={favoritesMenuRef}>
             <button
               type="button"
@@ -2532,7 +2543,7 @@ function App() {
               aria-expanded={favoritesOpen}
               title="收藏待办"
             >
-              <IconBookmark size={17} />
+              <IconBookmark size={18} />
             </button>
             {favoritesOpen && (
               <section className="favorites-menu__panel" aria-label="收藏待办">
@@ -2570,25 +2581,21 @@ function App() {
               </section>
             )}
           </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-icon-only theme-toggle"
-            onClick={() =>
-              setTheme((currentTheme) => {
-                const nextTheme = toggleTheme(currentTheme);
-                saveTheme(nextTheme);
-                return nextTheme;
-              })
-            }
-            aria-label={theme === "dark" ? "切换亮色" : "切换暗色"}
-            title={theme === "dark" ? "切换亮色" : "切换暗色"}
-          >
-            {theme === "dark" ? (
-              <IconThemeSun size={17} />
-            ) : (
-              <IconThemeMoon size={17} />
-            )}
-          </button>
+        </div>
+
+        <div className="app-dock__bottom">
+          <DataActions
+            automaticBackup={automaticBackup}
+            notice={storageNotice}
+            selectedDate={selectedDate}
+            selectedTodoCount={dayTodos.length}
+            onExportAll={exportTodosData}
+            onExportSelectedDate={exportSelectedDateData}
+            onExportBackup={async () => JSON.stringify(await createAppBackup(getAppDataDocument(), templates), null, 2)}
+            onRestoreBackup={(backup) => restoreAppBackup(backup, getAppDataDocument(), templates)}
+            onCleanupImages={() => cleanupStoredTodoImages(imageTodos)}
+          />
+          <RecycleBin entries={trash} todos={allTodos} onRestore={restoreTrashEntries} onPurge={purgeTrashEntries} />
           <button
             type="button"
             className="btn btn-ghost btn-icon-only btn-delete titlebar-clear-all"
@@ -2603,24 +2610,11 @@ function App() {
           >
             <IconTrash size={17} />
           </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-icon-only dock-toggle"
-            onClick={() => void handleEnterMiniMode()}
-            disabled={!canEnterMiniMode}
-            aria-label={
-              canEnterMiniMode
-                ? "进入顶部迷你模式"
-                : "暂无未完成待办，无法进入顶部迷你模式"
-            }
-            title={canEnterMiniMode ? "进入顶部迷你模式" : "暂无未完成待办"}
-          >
-            <IconDockTop size={17} />
-          </button>
+          <SettingsButton updates={updates} />
         </div>
-        <WindowControls />
-      </header>
+      </aside>
 
+      <div className="app-workspace">
       <main
         ref={appBodyRef}
         className={`app-body ${
@@ -2667,6 +2661,70 @@ function App() {
               : ""
           }`}
         >
+          {mainView === "todos" && !showingEditor && (
+            <section
+              className="today-overview"
+              aria-label="当日概览"
+            >
+              <div
+                className={`today-hero ${stats.timing > 0 ? "is-timing" : ""} ${
+                  stats.total > 0 && completionRate === 100 ? "is-complete" : ""
+                }`}
+              >
+                <div className="today-hero__meta">
+                  <span className="today-hero__dot" aria-hidden />
+                  <span className="today-hero__label">
+                    {selectedDate === formatDateKey()
+                      ? "今日进度"
+                      : formatDisplayDate(selectedDate)}
+                  </span>
+                  <span className="today-hero__ratio">
+                    {stats.done}/{stats.total}
+                  </span>
+                </div>
+                <div className="today-hero__value">
+                  <strong>{completionRate}</strong>
+                  <span>%</span>
+                </div>
+                <div className="today-hero__track" aria-hidden>
+                  <i style={{ width: `${completionRate}%` }} />
+                </div>
+              </div>
+
+              <article className="today-metric" title="待办总数">
+                <span className="today-metric__label">
+                  <i className="today-metric__dot is-neutral" aria-hidden />
+                  待办
+                </span>
+                <strong>{stats.total}</strong>
+              </article>
+
+              <article className="today-metric" title="已完成">
+                <span className="today-metric__label">
+                  <i className="today-metric__dot is-success" aria-hidden />
+                  已完成
+                </span>
+                <strong>{stats.done}</strong>
+              </article>
+
+              <article
+                className={`today-metric ${stats.timing > 0 ? "is-timing" : ""}`}
+                title="计时中"
+              >
+                <span className="today-metric__label">
+                  <i className="today-metric__dot is-primary" aria-hidden />
+                  {stats.timing > 0 ? "计时中" : "总耗时"}
+                </span>
+                <strong className={stats.timing > 0 ? "" : "is-compact"}>
+                  {stats.timing > 0
+                    ? stats.timing
+                    : stats.totalActual > 0
+                      ? formatDurationCompact(stats.totalActual)
+                      : "—"}
+                </strong>
+              </article>
+            </section>
+          )}
           {mainView === "statistics" ? (
             <StatisticsCenter
               todos={allTodos}
@@ -3188,6 +3246,7 @@ function App() {
           </div>
         )}
       </main>
+      </div>
       {globalToast && (
         <div
           className={`global-toast ${

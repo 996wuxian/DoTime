@@ -1,0 +1,1154 @@
+/* ==========================================================================
+ * doTime UI Polish Layer
+ * Visual language inspired by easygit (floating dock + rounded workspace
+ * canvas + dot-grid hero card) and Veyowl (monochrome charcoal + restrained
+ * emerald green accent + centered pill nav + crisp card hierarchy).
+ * ========================================================================== */
+
+html,
+body,
+#root {
+  background: var(--frame);
+}
+
+/* ---- 1. Outer Shell Grid (Titlebar + Left Dock + Workspace Canvas) ---- */
+.app.app-shell {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  grid-template-rows: 50px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 6px;
+  padding: 0 12px 12px;
+  background: var(--frame);
+  overflow: hidden;
+}
+
+/* ---- 2. Top Titlebar with Centered Pill Navigation ---- */
+.app-shell .titlebar {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  min-height: 50px;
+  padding: 0 0 0 4px;
+  background: transparent;
+  border-bottom: 0;
+  backdrop-filter: none;
+  container-type: normal;
+  z-index: 120;
+}
+
+.app-shell .brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.app-shell .app-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="dark"] .app-shell .app-logo {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.app-shell .brand__wordmark {
+  display: block;
+  height: 23px;
+  width: auto;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .app-shell .brand__wordmark {
+  filter: invert(1);
+}
+
+.app-shell .brand__title-button {
+  border-radius: 10px;
+  padding: 4px 6px;
+  margin-left: 0;
+}
+
+.app-shell .brand__title-button:hover,
+.app-shell .brand__title-button:focus-visible {
+  background: var(--bg-card);
+  border-color: var(--border);
+}
+
+/* Centered Floating Pill Nav (Veyowl-inspired) */
+.titlebar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+.view-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.view-tab:hover:not(.is-active) {
+  color: var(--text);
+  background: var(--bg-soft);
+}
+
+.view-tab.is-active {
+  background: var(--action);
+  color: var(--action-text);
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.16);
+}
+
+:root[data-theme="dark"] .view-tab.is-active {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+/* Right Titlebar Controls */
+.app-shell .titlebar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+}
+
+.app-shell .titlebar-actions .btn-icon-only {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--text-muted);
+}
+
+.app-shell .titlebar-actions .btn-icon-only:hover {
+  background: var(--bg-card);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.app-shell .date-nav {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 3px;
+  box-shadow: var(--shadow-card);
+  height: 34px;
+}
+
+.app-shell .date-nav > .btn-icon-only {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+}
+
+.app-shell .date-nav__current {
+  height: 26px;
+  padding: 0 8px;
+  font-family: var(--system-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 999px;
+  color: var(--text);
+}
+
+.app-shell .date-nav__current:hover {
+  background: var(--bg-soft);
+}
+
+.app-shell .window-controls {
+  height: 50px;
+  margin-right: -12px;
+}
+
+.app-shell .window-controls__btn {
+  width: 40px;
+  height: 50px;
+  color: var(--text-muted);
+}
+
+.app-shell .window-controls__btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .app-shell .window-controls__btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.app-shell .window-controls__btn--close:hover {
+  background: #dc4545;
+  color: #fff;
+}
+
+/* ---- 3. Floating Left Dock Rail (easygit signature dark rail) ---- */
+.app-dock {
+  position: relative;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 0;
+  padding: 12px 8px;
+  border-radius: var(--radius-shell);
+  background: var(--dock-bg);
+  border: 1px solid var(--dock-border);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--dock-text);
+  overflow: visible;
+}
+
+:root[data-theme="dark"] .app-dock {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.app-dock__group,
+.app-dock__bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.app-dock__bottom {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.app-dock__divider {
+  width: 22px;
+  height: 1px;
+  margin: 4px 0;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.app-dock__primary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--dock-active-bg);
+  color: var(--dock-active-text);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  transition: transform 140ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.app-dock__primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
+}
+
+.app-dock__primary:active {
+  transform: scale(0.96);
+}
+
+.app-dock .btn-icon-only {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--dock-text);
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.app-dock .btn-icon-only:hover:not(:disabled) {
+  background: var(--dock-hover);
+  color: #ffffff;
+}
+
+.app-dock .btn-delete {
+  color: #f08a8a;
+}
+
+.app-dock .btn-delete:hover:not(:disabled) {
+  background: rgba(240, 122, 122, 0.18);
+  color: #ffb3b3;
+}
+
+.app-dock .recycle-bin-trigger em {
+  top: 2px;
+  right: 1px;
+  background: var(--dock-active-bg);
+  color: var(--dock-active-text);
+  font-weight: 700;
+  font-size: 9px;
+  border-radius: 999px;
+  padding: 1px 4px;
+}
+
+/* Popovers inside dock must open rightward so they never clip */
+.app-dock .data-actions__popover {
+  top: auto;
+  bottom: 0;
+  left: calc(100% + 14px);
+  right: auto;
+  z-index: 220;
+  border-radius: 18px;
+  box-shadow: var(--shadow-popover);
+}
+
+.app-dock .favorites-menu__toggle {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+.app-dock .favorites-menu__toggle.is-active {
+  background: var(--dock-hover);
+  color: #ffffff;
+}
+
+.app-dock .favorites-menu__panel {
+  top: 0;
+  left: calc(100% + 14px);
+  right: auto;
+  z-index: 220;
+  width: min(400px, calc(100vw - 96px));
+  max-height: calc(100vh - 140px);
+}
+
+.app-dock .sticky-note-launcher__error {
+  position: fixed;
+  left: 84px;
+  top: 76px;
+  z-index: 220;
+}
+
+/* ---- 4. Rounded Workspace Canvas ---- */
+.app-workspace {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-shell);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell .app-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 22px 44px;
+  background: transparent;
+}
+
+.app-shell .app-content {
+  max-width: 880px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  gap: 14px;
+}
+
+.app-shell .app-content.is-statistics-view,
+.app-shell .app-content.is-plan-view,
+.app-shell .app-content.is-review-view {
+  max-width: 960px;
+}
+
+/* Daily Todos Grid: pinned rail docked inside the rounded workspace canvas */
+.app-shell .app-body.is-daily-todos-view {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  align-content: start;
+}
+
+.app-shell .app-body.is-daily-todos-view .app-content {
+  grid-column: 2;
+  grid-row: 1;
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+/* ---- 5. Daily Pinned Rail ---- */
+.app-shell .daily-pinned {
+  grid-column: 1;
+  grid-row: 1;
+  position: sticky;
+  top: 0;
+  left: auto;
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 110px);
+  margin: 0;
+  padding: 16px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell .daily-pinned.is-drop-target {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.app-shell .daily-pinned__heading h2 {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.app-shell .daily-pinned__count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.app-shell .daily-pinned__hint {
+  margin: 6px 0 12px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  text-wrap: balance;
+}
+
+.app-shell .daily-pinned__empty {
+  padding: 20px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+
+/* Keep add-category button centered between cards so it never covers timestamps */
+.app-shell .todo-category-insert__button {
+  top: 6px;
+  left: 50%;
+  right: auto;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%) scale(0.9);
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell .todo-timeline-group:hover .todo-category-insert__button,
+.app-shell .todo-category-insert__button:focus-visible {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.app-shell .todo-category-insert__button:hover,
+.app-shell .todo-category-insert__button:focus-visible {
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: var(--bg-soft);
+}
+
+.app-shell .daily-pinned__item {
+  border-radius: 12px;
+  border-color: var(--border);
+  background: var(--bg-soft);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.app-shell .daily-pinned__item:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-strong);
+}
+
+/* ---- 6. Today Overview Strip (easygit branch-card + Veyowl hero card) ---- */
+.today-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-left: 58px;
+}
+
+.today-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 11px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--hero-border);
+  background: var(--hero-surface);
+  color: #f9fafb;
+  box-shadow: var(--hero-shadow);
+}
+
+.today-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: 9px 9px;
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.12) 55%, transparent 82%);
+  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.12) 55%, transparent 82%);
+}
+
+.today-hero__meta,
+.today-hero__value,
+.today-hero__track {
+  position: relative;
+  z-index: 1;
+}
+
+.today-hero__meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.today-hero__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+}
+
+.today-hero.is-complete .today-hero__dot {
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.22);
+}
+
+.today-hero.is-timing .today-hero__dot {
+  background: #ffffff;
+  animation: dot-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dot-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.24); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08); }
+}
+
+.today-hero__label {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.today-hero__ratio {
+  margin-left: auto;
+  font-family: var(--system-font);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.today-hero__value {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  line-height: 1;
+}
+
+.today-hero__value strong {
+  font-family: var(--system-font);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.today-hero__value span {
+  font-family: var(--system-font);
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.today-hero__track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.today-hero__track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.88);
+  transition: width 260ms ease, background 220ms ease;
+}
+
+.today-hero.is-complete .today-hero__track i {
+  background: #4ade80;
+}
+
+.today-metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 11px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.today-metric:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.today-metric.is-timing {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+}
+
+.today-metric__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.today-metric__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.today-metric__dot.is-neutral { background: var(--text-dim); }
+.today-metric__dot.is-success { background: var(--success); }
+.today-metric__dot.is-primary { background: var(--text); }
+
+.today-metric strong {
+  font-family: var(--system-font);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.today-metric strong.is-compact {
+  font-size: 18px;
+}
+
+/* ---- 7. Quick Input, Todo Cards & Empty State ---- */
+.app-shell .card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell .quick-todo {
+  padding: 11px 16px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.app-shell .quick-todo:focus-within {
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent), var(--shadow-card);
+}
+
+.app-shell .quick-todo input {
+  font-size: 14.5px;
+}
+
+.app-shell .quick-todo__hint {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.app-shell .todo-item {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 140ms ease;
+}
+
+.app-shell .todo-item:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* Keep completed checkmark clearly green while active/hover controls stay monochrome */
+.app-shell .todo-item__actions .btn-icon-only:not(.btn-delete):hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.app-shell .todo-item__actions .btn-edit {
+  color: var(--text-muted);
+}
+
+.app-shell .todo-item__actions .btn-edit:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--bg-soft);
+  border-color: var(--border-strong);
+}
+
+.app-shell .daily-pinned__icon {
+  color: var(--text-muted);
+}
+
+.app-shell .today-metric__dot.is-success {
+  background: var(--text-muted);
+}
+
+.app-shell .statistics-metric.is-primary,
+.app-shell .review-metric.is-primary,
+.app-shell .plan-metric.is-primary {
+  color: var(--text-muted);
+}
+
+.app-shell .statistics-metric.is-warning,
+.app-shell .review-metric.is-warning,
+.app-shell .plan-metric.is-warning {
+  color: var(--text-muted);
+}
+
+/* Also neutralize any green ring on focus/selection */
+.app-shell .quick-todo:focus-within {
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px var(--primary-soft), var(--shadow-card);
+}
+
+.app-shell .todo-item.is-timing {
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-card-hover);
+}
+
+.app-shell .daily-pinned.is-drop-target {
+  border-color: var(--primary);
+  background: var(--bg-card-hover);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.app-shell .check-btn.is-checked {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .app-shell .check-btn.is-checked {
+  color: #08120c;
+}
+
+.app-shell .empty-state {
+  margin-left: 58px;
+  padding: 46px 28px;
+  border-radius: 20px;
+}
+
+.app-shell .empty-state__logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
+}
+
+.app-shell .empty-state h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.app-shell .empty-state p {
+  max-width: 44ch;
+  margin: 0 auto;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.65;
+  text-wrap: balance;
+}
+
+/* Primary Buttons follow --action (charcoal in light, bright in dark) */
+.app-shell .btn-primary,
+:root[data-theme="light"] .app-shell .btn-primary {
+  background: var(--action);
+  color: var(--action-text);
+  border: 1px solid var(--action);
+  box-shadow: 0 2px 8px rgba(17, 24, 39, 0.12);
+}
+
+.app-shell .btn-primary:hover:not(:disabled),
+:root[data-theme="light"] .app-shell .btn-primary:hover:not(:disabled) {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
+  filter: none;
+}
+
+.app-shell .btn-secondary {
+  background: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.app-shell .btn-secondary:hover:not(:disabled) {
+  background: var(--bg-soft);
+  border-color: var(--border-strong);
+}
+
+/* Floating Batch Action Pill */
+.app-shell .batch-actions__toggle {
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+}
+
+.app-shell .batch-actions__toggle:hover,
+.app-shell .batch-actions.is-active .batch-actions__toggle {
+  background: var(--action);
+  color: var(--action-text);
+  border-color: var(--action);
+}
+
+/* ---- 8. Statistics, Plan & Daily Review Cards ---- */
+.app-shell .statistics-header h2,
+.app-shell .plan-overview__header h2,
+.app-shell .daily-review__header h2 {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.app-shell .statistics-period,
+.app-shell .plan-period {
+  height: 36px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell .statistics-period button,
+.app-shell .plan-period button {
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.app-shell .statistics-period button.is-active,
+.app-shell .plan-period button.is-active {
+  background: var(--action);
+  color: var(--action-text);
+}
+
+.app-shell .statistics-navigation {
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  padding: 2px 4px;
+}
+
+.app-shell .statistics-navigation .btn-icon-only,
+.app-shell .statistics-navigation__current {
+  border-radius: 999px;
+}
+
+.app-shell .statistics-metric,
+.app-shell .review-metric,
+.app-shell .plan-metric {
+  min-height: 70px;
+  padding: 13px 15px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell .statistics-metric strong,
+.app-shell .review-metric strong,
+.app-shell .plan-metric strong {
+  font-family: var(--system-font);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .statistics-section.statistics-card {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell .statistics-heatmap {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+/* Monochrome Graphite Heatmap Scale (clean easygit neutral style) */
+.app-shell .statistics-heatmap__cell {
+  border-radius: 3.5px;
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.app-shell .statistics-heatmap__cell.is-level-1 { background: #2d3139; }
+.app-shell .statistics-heatmap__cell.is-level-2 { background: #4b5563; }
+.app-shell .statistics-heatmap__cell.is-level-3 { background: #9ca3af; }
+.app-shell .statistics-heatmap__cell.is-level-4 { background: #e5e7eb; }
+
+:root[data-theme="light"] .app-shell .statistics-heatmap__cell {
+  background: #eff1f4;
+  box-shadow: inset 0 0 0 1px rgba(17, 24, 39, 0.04);
+}
+
+:root[data-theme="light"] .app-shell .statistics-heatmap__cell.is-level-1 { background: #d5d9e0; }
+:root[data-theme="light"] .app-shell .statistics-heatmap__cell.is-level-2 { background: #9ca3af; }
+:root[data-theme="light"] .app-shell .statistics-heatmap__cell.is-level-3 { background: #4b5563; }
+:root[data-theme="light"] .app-shell .statistics-heatmap__cell.is-level-4 { background: #181a1f; }
+
+/* Trend chart with crisp horizontal gridlines & clean empty state */
+.app-shell .statistics-chart {
+  position: relative;
+  height: 196px;
+  background-image: linear-gradient(
+    to bottom,
+    var(--border) 1px,
+    transparent 1px
+  );
+  background-size: 100% 42px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.app-shell .statistics-chart__plot i.is-time {
+  background: var(--action);
+  border-radius: 5px 5px 2px 2px;
+}
+
+.app-shell .statistics-chart__plot i.is-done {
+  background: var(--text-dim);
+  border-radius: 5px 5px 2px 2px;
+}
+
+.app-shell .statistics-chart__val {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--system-font);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.app-shell .statistics-chart__plot {
+  padding: 20px 3px 0;
+}
+
+.app-shell .statistics-chart__plot i {
+  position: relative;
+}
+
+.app-shell .statistics-legend i.is-time {
+  background: var(--action);
+}
+
+.app-shell .statistics-legend i.is-done {
+  background: var(--text-dim);
+}
+
+.statistics-chart__empty-hint {
+  position: absolute;
+  inset: 0 0 28px 0;
+  display: grid;
+  place-items: center;
+  padding: 0 16px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  pointer-events: none;
+  text-align: center;
+}
+
+.app-shell .statistics-empty {
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+  min-height: 76px;
+}
+
+.app-shell .review-section,
+.app-shell .daily-review__empty {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  padding: 16px 18px;
+}
+
+.app-shell .plan-day,
+.app-shell .plan-day-card,
+.app-shell .plan-all-todos__item {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell .plan-day__counts {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .plan-day__counts b {
+  font-family: var(--system-font);
+  font-weight: 700;
+}
+
+/* Popover styling polish */
+.app-shell .global-search__panel,
+.app-shell .favorites-menu__panel,
+.app-shell .calendar-popover {
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-popover);
+}
+
+/* ---- 9. Responsive Safeguards (zero overlap at 842px and below) ---- */
+@media (max-width: 1180px) {
+  .app-shell .app-body.is-daily-todos-view {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .app-shell .app-body.is-daily-todos-view .app-content {
+    width: 100%;
+    max-width: 840px;
+    margin: 0 auto;
+  }
+
+  .app-shell .daily-pinned {
+    position: static;
+    width: 100%;
+    max-width: 840px;
+    max-height: 220px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 920px) {
+  .app-shell .titlebar {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  .view-tab {
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .app-shell .brand__wordmark {
+    height: 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  .view-tab span {
+    display: none;
+  }
+
+  .view-tab {
+    width: 32px;
+    padding: 0;
+  }
+
+  .today-overview {
+    margin-left: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .today-hero {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell .empty-state {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 580px) {
+  .app.app-shell {
+    grid-template-columns: 52px minmax(0, 1fr);
+    column-gap: 8px;
+    padding: 0 8px 8px;
+  }
+
+  .app-shell .app-body {
+    padding: 14px 12px 32px;
+  }
+
+  .app-shell .date-nav__text {
+    font-size: 11.5px;
+  }
+}

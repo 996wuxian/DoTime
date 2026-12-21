@@ -3,21 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="preload" as="image" href="/brand/dotime-wordmark.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>doTime</title>
     <style>
+      html,
+      body {
+        margin: 0;
+        background: #eef0f2;
+      }
+
+      html[data-theme="dark"],
+      html[data-theme="dark"] body {
+        background: #0b0c0f;
+      }
+
       .app-loading {
         position: fixed;
         inset: 0;
         z-index: 9999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #000;
-        color: #fff;
+        display: grid;
+        place-items: center;
+        background: #f4f5f7;
+        color: #16181d;
+        font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
         opacity: 1;
-        transition: opacity 0.35s ease;
+        transition: opacity 0.28s ease;
         pointer-events: auto;
+      }
+
+      html[data-theme="dark"] .app-loading {
+        background: #121417;
+        color: #f3f4f6;
       }
 
       .app-loading.is-leaving {
@@ -25,270 +42,90 @@
         pointer-events: none;
       }
 
-      .loader {
-        --main-size: 4em;
-        --text-color: #ffffff;
-        --shine-color: #ffffff40;
-        --shadow-color: #aaaaaa;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        overflow: hidden;
-        user-select: none;
-        position: relative;
-        font-size: var(--main-size);
-        font-weight: 900;
-        text-transform: uppercase;
-        color: var(--text-color);
-        width: 7.3em;
-        height: 1em;
-        filter: drop-shadow(0 0 0.05em var(--shine-color));
-      }
-
-      .loader .text {
-        display: flex;
-        align-items: center;
-        justify-content: center;
+      .boot-content {
         text-align: center;
-        white-space: nowrap;
+      }
+
+      .boot-mark {
+        display: block;
+        width: 68px;
+        height: 68px;
+        margin: 0 auto;
+        border-radius: 18px;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+      }
+
+      .boot-wordmark {
+        display: block;
+        width: 152px;
+        height: auto;
+        margin: 14px auto 0;
+      }
+
+      html[data-theme="dark"] .boot-wordmark {
+        filter: invert(1);
+      }
+
+      .boot-track {
+        margin: 22px auto 12px;
+        width: 112px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(17, 24, 39, 0.08);
         overflow: hidden;
-        position: absolute;
       }
 
-      .loader .text:nth-child(1) {
-        clip-path: polygon(0% 0%, 11.11% 0%, 11.11% 100%, 0% 100%);
-        font-size: calc(var(--main-size) / 20);
-        margin-left: -2.1em;
-        opacity: 0.6;
+      html[data-theme="dark"] .boot-track {
+        background: rgba(255, 255, 255, 0.1);
       }
 
-      .loader .text:nth-child(2) {
-        clip-path: polygon(11.11% 0%, 22.22% 0%, 22.22% 100%, 11.11% 100%);
-        font-size: calc(var(--main-size) / 16);
-        margin-left: -0.98em;
-        opacity: 0.7;
-      }
-
-      .loader .text:nth-child(3) {
-        clip-path: polygon(22.22% 0%, 33.33% 0%, 33.33% 100%, 22.22% 100%);
-        font-size: calc(var(--main-size) / 13);
-        margin-left: -0.33em;
-        opacity: 0.8;
-      }
-
-      .loader .text:nth-child(4) {
-        clip-path: polygon(33.33% 0%, 44.44% 0%, 44.44% 100%, 33.33% 100%);
-        font-size: calc(var(--main-size) / 11);
-        margin-left: -0.05em;
-        opacity: 0.9;
-      }
-
-      .loader .text:nth-child(5) {
-        clip-path: polygon(44.44% 0%, 55.55% 0%, 55.55% 100%, 44.44% 100%);
-        font-size: calc(var(--main-size) / 10);
-        margin-left: 0em;
-        opacity: 1;
-      }
-
-      .loader .text:nth-child(6) {
-        clip-path: polygon(55.55% 0%, 66.66% 0%, 66.66% 100%, 55.55% 100%);
-        font-size: calc(var(--main-size) / 11);
-        margin-left: 0.05em;
-        opacity: 0.9;
-      }
-
-      .loader .text:nth-child(7) {
-        clip-path: polygon(66.66% 0%, 77.77% 0%, 77.77% 100%, 66.66% 100%);
-        font-size: calc(var(--main-size) / 13);
-        margin-left: 0.33em;
-        opacity: 0.8;
-      }
-
-      .loader .text:nth-child(8) {
-        clip-path: polygon(77.77% 0%, 88.88% 0%, 88.88% 100%, 77.77% 100%);
-        font-size: calc(var(--main-size) / 16);
-        margin-left: 0.98em;
-        opacity: 0.7;
-      }
-
-      .loader .text:nth-child(9) {
-        clip-path: polygon(88.88% 0%, 100% 0%, 100% 100%, 88.88% 100%);
-        font-size: calc(var(--main-size) / 20);
-        margin-left: 2.1em;
-        opacity: 0.6;
-      }
-
-      .loader .text span {
-        animation:
-          scrolling 2s cubic-bezier(0.1, 0.6, 0.9, 0.4) infinite,
-          shadow 2s cubic-bezier(0.1, 0.6, 0.9, 0.4) infinite;
-      }
-
-      .loader .text:nth-child(1) span {
-        background: linear-gradient(
-          to right,
-          var(--text-color) 4%,
-          var(--shadow-color) 7%
-        );
-        background-size: 200% auto;
-        background-clip: text;
-        color: transparent;
-      }
-
-      .loader .text:nth-child(2) span {
-        background: linear-gradient(
-          to right,
-          var(--text-color) 9%,
-          var(--shadow-color) 13%
-        );
-        background-size: 200% auto;
-        background-clip: text;
-        color: transparent;
-      }
-
-      .loader .text:nth-child(3) span {
-        background: linear-gradient(
-          to right,
-          var(--text-color) 15%,
-          var(--shadow-color) 18%
-        );
-        background-size: 200% auto;
-        background-clip: text;
-        color: transparent;
-      }
-
-      .loader .text:nth-child(4) span {
-        background: linear-gradient(
-          to right,
-          var(--text-color) 20%,
-          var(--shadow-color) 23%
-        );
-        background-size: 200% auto;
-        background-clip: text;
-        color: transparent;
-      }
-
-      .loader .text:nth-child(6) span {
-        background: linear-gradient(
-          to right,
-          var(--shadow-color) 29%,
-          var(--text-color) 32%
-        );
-        background-size: 200% auto;
-        background-clip: text;
-        color: transparent;
-      }
-
-      .loader .text:nth-child(7) span {
-        background: linear-gradient(
-          to right,
-          var(--shadow-color) 34%,
-          var(--text-color) 37%
-        );
-        background-size: 200% auto;
-        background-clip: text;
-        color: transparent;
-      }
-
-      .loader .text:nth-child(8) span {
-        background: linear-gradient(
-          to right,
-          var(--shadow-color) 39%,
-          var(--text-color) 42%
-        );
-        background-size: 200% auto;
-        background-clip: text;
-        color: transparent;
-      }
-
-      .loader .text:nth-child(9) span {
-        background: linear-gradient(
-          to right,
-          var(--shadow-color) 45%,
-          var(--text-color) 48%
-        );
-        background-size: 200% auto;
-        background-clip: text;
-        color: transparent;
-      }
-
-      .loader .line {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        height: 0.05em;
-        width: calc(var(--main-size) / 2);
-        margin-top: 0.9em;
-        border-radius: 0.05em;
-      }
-
-      .loader .line::before {
+      .boot-track::after {
         content: "";
-        position: absolute;
+        display: block;
+        width: 44%;
         height: 100%;
-        width: 100%;
-        background-color: var(--text-color);
-        opacity: 0.3;
+        border-radius: 999px;
+        background: #1e2024;
+        animation: boot-progress 1.2s ease-in-out infinite;
       }
 
-      .loader .line::after {
-        content: "";
-        position: absolute;
-        height: 100%;
-        width: 100%;
-        background-color: var(--text-color);
-        border-radius: 0.05em;
-        transform: translateX(-90%);
-        animation: wobble 2s cubic-bezier(0.5, 0.8, 0.5, 0.2) infinite;
+      html[data-theme="dark"] .boot-track::after {
+        background: #e5e7eb;
       }
 
-      @keyframes wobble {
-        0% {
-          transform: translateX(-90%);
-        }
-        50% {
-          transform: translateX(90%);
-        }
-        100% {
-          transform: translateX(-90%);
-        }
+      .boot-status {
+        font-size: 13px;
+        color: #5f6672;
       }
 
-      @keyframes scrolling {
-        0% {
-          transform: translateX(-100%);
-        }
-        100% {
-          transform: translateX(100%);
-        }
+      html[data-theme="dark"] .boot-status {
+        color: #9ca3af;
       }
 
-      @keyframes shadow {
-        0% {
-          background-position: -98% 0;
-        }
-        100% {
-          background-position: 102% 0;
-        }
+      @keyframes boot-progress {
+        from { transform: translateX(-105%); }
+        to { transform: translateX(340%); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .boot-track::after { animation: none; width: 100%; opacity: 0.6; }
       }
     </style>
   </head>
 
   <body>
-    <div id="app-loading" class="app-loading">
-      <div class="loader">
-        <div class="text"><span>doTime</span></div>
-        <div class="text"><span>doTime</span></div>
-        <div class="text"><span>doTime</span></div>
-        <div class="text"><span>doTime</span></div>
-        <div class="text"><span>doTime</span></div>
-        <div class="text"><span>doTime</span></div>
-        <div class="text"><span>doTime</span></div>
-        <div class="text"><span>doTime</span></div>
-        <div class="text"><span>doTime</span></div>
-        <div class="line"></div>
+    <script>
+      try {
+        var t = localStorage.getItem("dotime-theme");
+        if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    </script>
+    <div id="app-loading" class="app-loading" role="status" aria-live="polite">
+      <div class="boot-content">
+        <img class="boot-mark" src="/logo.png" alt="" />
+        <img class="boot-wordmark" src="/brand/dotime-wordmark.png" alt="doTime" />
+        <div class="boot-track"></div>
+        <div class="boot-status">正在加载工作区</div>
       </div>
     </div>
     <script>

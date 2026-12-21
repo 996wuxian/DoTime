@@ -907,11 +907,7 @@ function TodoEditorFields({
     setTimePickerPosition({ left, top });
   };
 
-  const updateTimePart = (part: "hour" | "minute", value: string) => {
-    const nextTime =
-      part === "hour"
-        ? `${value}:${selectedMinute}`
-        : `${selectedHour}:${value}`;
+  const updateSelectedTime = (nextTime: string) => {
     if (activeTimePicker === "countdown") {
       setCountdownTargetTime(nextTime);
       setCountdownTimeTouched(true);
@@ -1692,7 +1688,7 @@ function TodoEditorFields({
                   }`}
                   role="option"
                   aria-selected={selectedHour === hour}
-                  onClick={() => updateTimePart("hour", hour)}
+                  onClick={() => updateSelectedTime(`${hour}:${selectedMinute}`)}
                 >
                   {hour}
                 </button>
@@ -1734,7 +1730,7 @@ function TodoEditorFields({
                   }`}
                   role="option"
                   aria-selected={selectedMinute === minute}
-                  onClick={() => updateTimePart("minute", minute)}
+                  onClick={() => updateSelectedTime(`${selectedHour}:${minute}`)}
                 >
                   {minute}
                 </button>
@@ -1749,6 +1745,22 @@ function TodoEditorFields({
               <IconChevronDown size={12} />
             </button>
           </div>
+          {activeTimePicker !== "countdown" && (
+            <button
+              type="button"
+              className="time-picker-popover__now"
+              onClick={() => {
+                updateSelectedTime(formatClockTime(Date.now()));
+                setActiveTimePicker(null);
+                const trigger = activeTimePicker === "task"
+                  ? taskTimeButtonRef
+                  : reminderTimeButtonRef;
+                trigger.current?.focus({ preventScroll: true });
+              }}
+            >
+              此刻
+            </button>
+          )}
         </div>
       )}
 

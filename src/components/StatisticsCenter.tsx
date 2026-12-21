@@ -140,6 +140,9 @@ export function StatisticsCenter({
     ...report.days.map((day) => day.elapsedSeconds),
   );
   const maxCompleted = Math.max(1, ...report.days.map((day) => day.completed));
+  const hasTrendData = report.days.some(
+    (day) => day.elapsedSeconds > 0 || day.completed > 0,
+  );
   const topElapsed = report.topTasks[0]?.elapsedSeconds ?? 1;
   const heatmap = useMemo(() => buildTodoHeatmap(todos), [todos]);
 
@@ -231,7 +234,7 @@ export function StatisticsCenter({
         </article>
       </div>
 
-      <section className="statistics-section" aria-labelledby="trend-title">
+      <section className="statistics-section statistics-card" aria-labelledby="todo-heatmap-title">
         <section
           className="statistics-heatmap"
           aria-labelledby="todo-heatmap-title"
@@ -283,7 +286,9 @@ export function StatisticsCenter({
             </div>
           </div>
         </section>
+      </section>
 
+      <section className="statistics-section statistics-card" aria-labelledby="trend-title">
         <div className="statistics-section__header">
           <div>
             <h3 id="trend-title">每日趋势</h3>
@@ -295,9 +300,14 @@ export function StatisticsCenter({
           </div>
         </div>
         <div
-          className={`statistics-chart is-${period}`}
+          className={`statistics-chart is-${period} ${hasTrendData ? "" : "is-empty"}`}
           style={{ "--day-count": report.days.length } as CSSProperties}
         >
+          {!hasTrendData && (
+            <div className="statistics-chart__empty-hint" aria-live="polite">
+              本期暂无趋势数据，完成任务或开始计时后自动生成
+            </div>
+          )}
           {report.days.map((day) => {
             const timeHeight =
               day.elapsedSeconds === 0
@@ -317,8 +327,18 @@ export function StatisticsCenter({
                 title={`${formatDisplayDate(day.date)} · 完成 ${day.completed}/${day.total} · 耗时 ${formatDurationCompact(day.elapsedSeconds)}`}
               >
                 <span className="statistics-chart__plot" aria-hidden>
-                  <i className="is-time" style={{ height: `${timeHeight}%` }} />
-                  <i className="is-done" style={{ height: `${doneHeight}%` }} />
+                  <i className="is-time" style={{ height: `${timeHeight}%` }}>
+                    {day.elapsedSeconds > 0 && period === "week" && (
+                      <em className="statistics-chart__val">
+                        {formatDurationCompact(day.elapsedSeconds)}
+                      </em>
+                    )}
+                  </i>
+                  <i className="is-done" style={{ height: `${doneHeight}%` }}>
+                    {day.completed > 0 && period === "week" && (
+                      <em className="statistics-chart__val">{day.completed}</em>
+                    )}
+                  </i>
                 </span>
                 <span className="statistics-chart__label">
                   {formatDayLabel(day.date, period)}
@@ -329,7 +349,7 @@ export function StatisticsCenter({
         </div>
       </section>
 
-      <section className="statistics-section" aria-labelledby="ranking-title">
+      <section className="statistics-section statistics-card" aria-labelledby="ranking-title">
         <div className="statistics-section__header">
           <div>
             <h3 id="ranking-title">耗时排行</h3>

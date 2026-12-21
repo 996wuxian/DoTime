@@ -8,35 +8,54 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0b0d12;
-  --bg-elevated: #12151c;
-  --bg-card: #151a24;
-  --bg-card-hover: #1a2030;
+  --frame: #0b0c0f;
+  --bg: #121417;
+  --bg-elevated: #181a1f;
+  --bg-card: #1a1d22;
+  --bg-card-hover: #22262d;
+  --bg-soft: #14161a;
   --border: rgba(255, 255, 255, 0.08);
-  --text: #eef1f7;
-  --text-muted: #8b93a7;
-  --text-dim: #6b7388;
-  --primary: #6ea8ff;
-  --primary-hover: #8bbcff;
-  --primary-soft: rgba(110, 168, 255, 0.16);
-  --primary-contrast: #0b0d12;
-  --primary-rgb: 110, 168, 255;
-  --primary-gradient-start: #2dd4bf;
-  --danger: #ff7b8a;
-  --danger-soft: rgba(255, 123, 138, 0.14);
-  --success: #3dd68c;
-  --success-soft: rgba(61, 214, 140, 0.14);
-  --warning: #ffb020;
-  --scrollbar-thumb: rgba(148, 163, 184, 0.48);
-  --scrollbar-thumb-hover: rgba(148, 163, 184, 0.7);
-  --statistics-time: #6ea8ff;
-  --statistics-done: #ffb020;
-  --radius: 16px;
-  --radius-sm: 10px;
-  --shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
-  --titlebar-bg: rgba(11, 13, 18, 0.92);
-  --app-accent-start: rgba(110, 168, 255, 0.16);
-  --app-accent-end: rgba(139, 123, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text: #f3f4f6;
+  --text-muted: #9ca3af;
+  --text-dim: #6b7280;
+  --primary: #e5e7eb;
+  --primary-hover: #ffffff;
+  --primary-soft: rgba(255, 255, 255, 0.08);
+  --primary-contrast: #14161a;
+  --primary-rgb: 229, 231, 235;
+  --primary-gradient-start: #d1d5db;
+  --action: #f3f4f6;
+  --action-hover: #ffffff;
+  --action-text: #14161a;
+  --dock-bg: #16181c;
+  --dock-border: rgba(255, 255, 255, 0.08);
+  --dock-text: #9ca3af;
+  --dock-hover: rgba(255, 255, 255, 0.08);
+  --dock-active-bg: #f3f4f6;
+  --dock-active-text: #14161a;
+  --hero-surface: linear-gradient(135deg, #22252c 0%, #191c22 55%, #13151a 100%);
+  --hero-border: rgba(255, 255, 255, 0.1);
+  --hero-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --danger: #f07a7a;
+  --danger-soft: rgba(240, 122, 122, 0.14);
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.14);
+  --warning: #f5b942;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
+  --statistics-time: #e5e7eb;
+  --statistics-done: #9ca3af;
+  --radius: 18px;
+  --radius-sm: 11px;
+  --radius-shell: 22px;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-card-hover: 0 6px 20px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --titlebar-bg: transparent;
+  --app-accent-start: transparent;
+  --app-accent-end: transparent;
   --titlebar-height: 48px;
   --system-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -44,10 +63,10 @@
     -apple-system, sans-serif;
   --mono: "Cascadia Code", "Consolas", "SF Mono", ui-monospace, monospace;
 
-  --urgency-low: #6ea8ff;
-  --urgency-medium: #3dd68c;
-  --urgency-high: #ffb020;
-  --urgency-critical: #ff7b8a;
+  --urgency-low: #9ca3af;
+  --urgency-medium: #e5e7eb;
+  --urgency-high: #f5b942;
+  --urgency-critical: #f07a7a;
 }
 
 :root[data-font-mode="system"] {
@@ -57,38 +76,56 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f4f7fb;
-  --bg-elevated: #ffffff;
+  --frame: #eef0f2;
+  --bg: #f4f5f7;
+  --bg-elevated: #f8f9fb;
   --bg-card: #ffffff;
-  --bg-card-hover: #f1f5fb;
-  --border: rgba(15, 23, 42, 0.1);
-  --text: #172033;
-  --text-muted: #566176;
-  --text-dim: #7b8596;
-  --primary: #0f766e;
-  --primary-hover: #0d9488;
-  --primary-soft: rgba(15, 118, 110, 0.12);
+  --bg-card-hover: #f7f8fa;
+  --bg-soft: #eef0f3;
+  --border: rgba(17, 24, 39, 0.08);
+  --border-strong: rgba(17, 24, 39, 0.14);
+  --text: #16181d;
+  --text-muted: #5f6672;
+  --text-dim: #8a919e;
+  --primary: #272b34;
+  --primary-hover: #111318;
+  --primary-soft: #eef0f4;
   --primary-contrast: #ffffff;
-  --primary-rgb: 15, 118, 110;
-  --primary-gradient-start: #2dd4bf;
-  --danger: #dc2626;
-  --danger-soft: rgba(220, 38, 38, 0.1);
-  --success: #059669;
-  --success-soft: rgba(5, 150, 105, 0.12);
-  --warning: #d97706;
-  --scrollbar-thumb: rgba(71, 85, 105, 0.42);
-  --scrollbar-thumb-hover: rgba(71, 85, 105, 0.62);
-  --statistics-time: #2563eb;
-  --statistics-done: #d97706;
-  --shadow: 0 16px 36px rgba(15, 23, 42, 0.1);
-  --titlebar-bg: rgba(244, 247, 251, 0.92);
-  --app-accent-start: rgba(15, 118, 110, 0.1);
-  --app-accent-end: rgba(5, 150, 105, 0.08);
+  --primary-rgb: 39, 43, 52;
+  --primary-gradient-start: #4b5563;
+  --action: #1e2024;
+  --action-hover: #2c3038;
+  --action-text: #ffffff;
+  --dock-bg: #181a1f;
+  --dock-border: rgba(17, 24, 39, 0.12);
+  --dock-text: #a1a8b5;
+  --dock-hover: rgba(255, 255, 255, 0.1);
+  --dock-active-bg: #ffffff;
+  --dock-active-text: #16181d;
+  --hero-surface: linear-gradient(135deg, #272a32 0%, #1d1f24 55%, #16181d 100%);
+  --hero-border: rgba(255, 255, 255, 0.08);
+  --hero-shadow: 0 8px 20px rgba(17, 24, 39, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --danger: #d94343;
+  --danger-soft: rgba(217, 67, 67, 0.1);
+  --success: #16a34a;
+  --success-soft: #eafaf0;
+  --warning: #d98806;
+  --scrollbar-thumb: rgba(17, 24, 39, 0.18);
+  --scrollbar-thumb-hover: rgba(17, 24, 39, 0.3);
+  --statistics-time: #272b34;
+  --statistics-done: #6b7280;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.03), 0 6px 18px rgba(16, 24, 40, 0.04);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.03), 0 4px 14px rgba(16, 24, 40, 0.035);
+  --shadow-card-hover: 0 4px 16px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --shadow-popover: 0 14px 36px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06);
+  --titlebar-bg: transparent;
+  --app-accent-start: transparent;
+  --app-accent-end: transparent;
 
-  --urgency-low: #475569;
-  --urgency-medium: #059669;
-  --urgency-high: #d97706;
-  --urgency-critical: #dc2626;
+  --urgency-low: #64748b;
+  --urgency-medium: #1f2937;
+  --urgency-high: #d98806;
+  --urgency-critical: #d94343;
 }
 
 * {
@@ -768,7 +805,7 @@ a,
 }
 
 .calendar-day.is-selected {
-  color: #ffffff;
+  color: var(--primary-contrast);
   border-color: var(--primary);
   background: var(--primary);
   font-weight: 800;
@@ -2212,7 +2249,7 @@ a,
 
 .plan-all-todos__urgency.is-medium {
   color: var(--urgency-medium);
-  background: rgba(61, 214, 140, 0.12);
+  background: var(--primary-soft);
 }
 
 .plan-all-todos__urgency.is-high {
@@ -3435,45 +3472,47 @@ a,
   padding: 14px;
   border-radius: var(--radius);
   font-size: 0.95rem;
-  background: rgba(61, 214, 140, 0.16);
-  color: #a9f5cc;
-  border: none;
+  background: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 
 .btn-add-open:hover:not(:disabled) {
-  background: rgba(61, 214, 140, 0.24);
+  background: var(--bg-card-hover);
+  border-color: var(--border-strong);
   filter: none;
 }
 
 :root[data-theme="light"] .btn-add-open {
-  background: rgba(5, 150, 105, 0.13);
-  color: #047857;
-  border: none;
+  background: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 
 :root[data-theme="light"] .btn-add-open:hover:not(:disabled) {
-  background: rgba(5, 150, 105, 0.2);
-  color: #065f46;
+  background: var(--bg-soft);
+  color: var(--text);
 }
 
 .btn-add-submit {
-  background: var(--success);
-  color: #07120d;
-  border: 1px solid rgba(61, 214, 140, 0.45);
+  background: var(--action);
+  color: var(--action-text);
+  border: 1px solid var(--action);
 }
 
 :root[data-theme="light"] .btn-add-submit {
-  color: #ffffff;
-  border-color: rgba(5, 150, 105, 0.36);
+  background: var(--action);
+  color: var(--action-text);
+  border-color: var(--action);
 }
 
 .btn-add-submit:hover:not(:disabled) {
-  background: #52e0a0;
+  background: var(--action-hover);
   filter: none;
 }
 
 :root[data-theme="light"] .btn-add-submit:hover:not(:disabled) {
-  background: #047857;
+  background: var(--action-hover);
 }
 
 /* Form */
@@ -4539,14 +4578,15 @@ a,
 }
 
 .urgency-chip--medium.is-active {
-  background: rgba(61, 214, 140, 0.16);
-  border-color: var(--urgency-medium);
-  color: #9ef0c4;
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--text);
 }
 
 :root[data-theme="light"] .urgency-chip--medium.is-active {
-  background: rgba(5, 150, 105, 0.12);
-  color: #047857;
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--text);
 }
 
 .urgency-chip--high.is-active {
@@ -4613,13 +4653,13 @@ a,
 }
 
 .switch-control input:checked + .switch-control__track {
-  background: rgba(61, 214, 140, 0.2);
-  border-color: rgba(61, 214, 140, 0.42);
+  background: var(--action);
+  border-color: var(--action);
 }
 
 .switch-control input:checked + .switch-control__track::before {
   transform: translateX(14px);
-  background: var(--success);
+  background: var(--action-text);
 }
 
 .switch-control input:focus-visible + .switch-control__track {
@@ -4708,8 +4748,8 @@ a,
 .todo-task-mode__option.is-active,
 .recurrence-frequency__option.is-active,
 .recurrence-edit-scope button.is-active {
-  color: #07120d;
-  background: var(--success);
+  color: var(--action-text);
+  background: var(--action);
 }
 
 .recurrence-weekdays {
@@ -4738,9 +4778,9 @@ a,
 }
 
 .recurrence-weekdays button.is-active {
-  border-color: var(--primary);
-  color: #ffffff;
-  background: var(--primary);
+  border-color: var(--action);
+  color: var(--action-text);
+  background: var(--action);
 }
 
 .recurrence-panel__limits {
@@ -4825,8 +4865,8 @@ a,
 :root[data-theme="light"] .todo-task-mode__option.is-active,
 :root[data-theme="light"] .recurrence-frequency__option.is-active,
 :root[data-theme="light"] .recurrence-edit-scope button.is-active {
-  color: var(--primary-contrast);
-  background: var(--primary);
+  color: var(--action-text);
+  background: var(--action);
 }
 
 .todo-reminder-time {
@@ -4892,7 +4932,7 @@ a,
 
 .meta-countdown-remaining,
 .mini-todo__meta-item--remaining {
-  color: var(--success);
+  color: var(--text);
 }
 
 .todo-reminder-time:focus-within .todo-reminder-time__control {
@@ -4928,6 +4968,7 @@ a,
   height: 250px;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--border);
@@ -4935,6 +4976,22 @@ a,
   background: var(--bg-card);
   box-shadow: var(--shadow);
   overflow: hidden;
+}
+
+.time-picker-popover__now {
+  grid-column: 1 / -1;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.time-picker-popover__now:hover,
+.time-picker-popover__now:focus-visible {
+  color: var(--primary-hover);
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .time-picker-popover__column {
@@ -5434,6 +5491,7 @@ a,
 }
 
 .todo-item__batch-select.is-selected {
+  color: var(--primary-contrast);
   border-color: var(--primary);
   background: var(--primary);
 }
@@ -6310,8 +6368,8 @@ a,
 }
 
 .badge--medium {
-  background: #e1f2ed;
-  color: #047857;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5e7eb;
 }
 
 .badge--high {
@@ -6334,8 +6392,8 @@ a,
 }
 
 :root[data-theme="light"] .badge--medium {
-  background: #e1f2ed;
-  color: #047857;
+  background: #eef0f3;
+  color: #374151;
 }
 
 :root[data-theme="light"] .badge--high {
@@ -7776,7 +7834,7 @@ body.is-pinned-subtasks-window #root {
 }
 
 :root[data-theme="light"] .urgency-title--medium {
-  --todo-title-color: #047857;
+  --todo-title-color: var(--urgency-medium);
 }
 
 :root[data-theme="light"] .urgency-title--high {
