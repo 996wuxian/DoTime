@@ -494,7 +494,7 @@ body,
   border-color: var(--border-strong);
 }
 
-/* ---- 6. Today Overview Strip (easygit branch-card + Veyowl hero card) ---- */
+/* ---- 6. Today Overview Strip (compact single-row like easygit branch/metric cards) ---- */
 .today-overview {
   display: grid;
   grid-template-columns: minmax(0, 1.85fr) repeat(3, minmax(0, 1fr));
@@ -506,13 +506,15 @@ body,
   position: relative;
   overflow: hidden;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   min-width: 0;
-  min-height: 68px;
-  padding: 11px 16px;
-  border-radius: var(--radius);
+  height: 44px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 13px;
   border: 1px solid var(--hero-border);
   background: var(--hero-surface);
   color: #f9fafb;
@@ -525,14 +527,13 @@ body,
   inset: 0;
   pointer-events: none;
   background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
-  background-size: 9px 9px;
+  background-size: 8px 8px;
   mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.12) 55%, transparent 82%);
   -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.12) 55%, transparent 82%);
 }
 
 .today-hero__meta,
-.today-hero__value,
-.today-hero__track {
+.today-hero__value {
   position: relative;
   z-index: 1;
 }
@@ -540,9 +541,10 @@ body,
 .today-hero__meta {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.76);
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .today-hero__dot {
@@ -577,48 +579,56 @@ body,
 }
 
 .today-hero__ratio {
-  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
   font-family: var(--system-font);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.8);
+  flex-shrink: 0;
 }
 
 .today-hero__value {
   display: flex;
   align-items: baseline;
-  gap: 2px;
+  gap: 1px;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .today-hero__value strong {
   font-family: var(--system-font);
-  font-size: 26px;
+  font-size: 19px;
   font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: #ffffff;
 }
 
 .today-hero__value span {
   font-family: var(--system-font);
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .today-hero__track {
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 2.5px;
+  background: rgba(255, 255, 255, 0.1);
   overflow: hidden;
 }
 
 .today-hero__track i {
   display: block;
   height: 100%;
-  border-radius: inherit;
   background: rgba(255, 255, 255, 0.88);
   transition: width 260ms ease, background 220ms ease;
 }
@@ -629,13 +639,15 @@ body,
 
 .today-metric {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  min-height: 68px;
-  padding: 11px 14px;
-  border-radius: var(--radius);
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 13px;
   border: 1px solid var(--border);
   background: var(--bg-card);
   box-shadow: var(--shadow-card);
@@ -674,7 +686,7 @@ body,
 
 .today-metric strong {
   font-family: var(--system-font);
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -684,7 +696,7 @@ body,
 }
 
 .today-metric strong.is-compact {
-  font-size: 18px;
+  font-size: 15px;
 }
 
 /* ---- 7. Quick Input, Todo Cards & Empty State ---- */
@@ -789,7 +801,7 @@ body,
 }
 
 .app-shell .empty-state {
-  margin-left: 58px;
+  margin-left: 0;
   padding: 46px 28px;
   border-radius: 20px;
 }
@@ -1089,10 +1101,10 @@ body,
 
   .app-shell .daily-pinned {
     position: static;
-    width: 100%;
-    max-width: 840px;
+    width: min(782px, calc(100% - 58px));
+    max-width: 782px;
     max-height: 220px;
-    margin: 0 auto;
+    margin: 0 auto 0 max(58px, calc((100% - 840px) / 2 + 58px));
   }
 }
 
@@ -1125,11 +1137,21 @@ body,
 
   .today-overview {
     margin-left: 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .today-hero {
     grid-column: 1 / -1;
+  }
+
+  .app-shell .app-body.is-daily-todos-view .daily-pinned {
+    width: 100%;
+    max-width: 840px;
+    margin: 0 auto;
+  }
+
+  .app-shell .quick-todo {
+    margin-left: 0;
   }
 
   .app-shell .empty-state {

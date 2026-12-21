@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AppUpdateSettings } from "./AppUpdateSettings";
 import { SettingsDialogContent } from "./SettingsButton";
-import { THEME_ACCENT_PRESETS } from "../utils/theme";
 import type { useAppUpdates } from "../hooks/useAppUpdates";
 
 const mockUpdates: ReturnType<typeof useAppUpdates> = {
@@ -15,8 +14,8 @@ const mockUpdates: ReturnType<typeof useAppUpdates> = {
   openReleasePage: vi.fn(),
 };
 
-describe("SettingsDialogContent 主题色配置", () => {
-  it("渲染预设主题色网格、自定义取色器与 Hex 输入框", () => {
+describe("SettingsDialogContent 设置项", () => {
+  it("渲染字体、字号、悬浮窗口不透明度与恢复默认入口，不包含主题色和外观预览", () => {
     const html = renderToStaticMarkup(
       <SettingsDialogContent
         onClose={vi.fn()}
@@ -25,14 +24,12 @@ describe("SettingsDialogContent 主题色配置", () => {
       />,
     );
 
-    expect(html).toContain("主题色");
-    expect(html).toContain('aria-label="预设主题色"');
-    expect(html).toContain('aria-label="自定义主题色取色器"');
-    expect(html).toContain('aria-label="自定义主题色色值"');
-    for (const preset of THEME_ACCENT_PRESETS) {
-      expect(html).toContain(preset.label);
-    }
+    expect(html).toContain("字体");
+    expect(html).toContain("字体大小");
+    expect(html).toContain("悬浮窗口不透明度");
     expect(html).toContain("恢复默认");
+    expect(html).not.toContain("主题色");
+    expect(html).not.toContain("外观与字体预览");
   });
 });
 
