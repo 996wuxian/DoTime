@@ -5498,7 +5498,6 @@ a,
 
 .todo-item {
   position: relative;
-  --todo-subtask-tree-mask: var(--bg-card);
   --todo-card-padding-inline: 16px;
   min-width: 0;
   padding: 12px var(--todo-card-padding-inline);
@@ -6145,21 +6144,11 @@ a,
 }
 
 .todo-item.is-timing {
-  --todo-subtask-tree-mask: linear-gradient(
-      rgba(var(--primary-rgb), 0.1),
-      rgba(var(--primary-rgb), 0.1)
-    ),
-    var(--bg-card);
   border-color: rgba(var(--primary-rgb), 0.45);
   background: linear-gradient(180deg, rgba(var(--primary-rgb), 0.1), var(--bg-card));
 }
 
 .todo-item.is-overtime {
-  --todo-subtask-tree-mask: linear-gradient(
-      rgba(255, 123, 138, 0.1),
-      rgba(255, 123, 138, 0.1)
-    ),
-    var(--bg-card);
   border-color: rgba(255, 123, 138, 0.5);
   background: linear-gradient(180deg, rgba(255, 123, 138, 0.1), var(--bg-card));
 }
@@ -6543,46 +6532,18 @@ a,
   list-style: none;
 }
 
-.todo-subtasks__list::before,
-.todo-subtasks__children::before {
-  content: "";
-  position: absolute;
-  left: -20px;
-  top: 18px;
-  bottom: 18px;
-  width: 0;
-  border-left: 2px dashed rgba(148, 163, 184, 0.34);
-  pointer-events: none;
-  z-index: 0;
+.todo-subtasks__list {
+  --todo-subtask-root-top: -7px;
 }
 
-.todo-subtasks__list::before {
-  top: -7px;
+.todo-item.has-record-elapsed .todo-subtasks__list,
+.todo-item.has-reminder .todo-subtasks__list,
+.todo-item.has-countdown .todo-subtasks__list {
+  --todo-subtask-root-top: -25px;
 }
 
-.todo-item.has-record-elapsed .todo-subtasks__list::before {
-  top: -25px;
-}
-
-.todo-item.has-reminder .todo-subtasks__list::before {
-  top: -25px;
-}
-
-.todo-item.has-countdown .todo-subtasks__list::before {
-  top: -25px;
-}
-
-.todo-item.has-countdown-elapsed .todo-subtasks__list::before {
-  top: -37px;
-}
-
-.todo-subtasks__list:not(:has(> .todo-subtask + .todo-subtask))::before,
-.todo-subtasks__children:not(:has(> .todo-subtask + .todo-subtask))::before {
-  display: none;
-}
-
-.todo-subtasks__list:not(:has(> .todo-subtask + .todo-subtask))::before {
-  display: block;
+.todo-item.has-countdown-elapsed .todo-subtasks__list {
+  --todo-subtask-root-top: -37px;
 }
 
 .todo-subtasks__children {
@@ -6604,21 +6565,16 @@ a,
   opacity: 0.82;
 }
 
-.todo-subtask::before {
+.todo-subtask:not(:last-child)::after {
   content: "";
   position: absolute;
-  left: -22px;
-  top: 4px;
-  width: 6px;
-  height: 20px;
-  background: var(--todo-subtask-tree-mask);
+  left: -20px;
+  top: 14px;
+  bottom: -4px;
+  width: 0;
+  border-left: 2px dashed rgba(148, 163, 184, 0.34);
   pointer-events: none;
-  z-index: 1;
-}
-
-.todo-subtask:last-child::before {
-  bottom: 0;
-  height: auto;
+  z-index: 0;
 }
 
 .todo-subtask__row {
@@ -6649,9 +6605,25 @@ a,
   z-index: 2;
 }
 
-.todo-subtask--level-2 > .todo-subtask__row::before {
-  height: 24px;
-  transform: translateY(-24px);
+.todo-subtasks__list > .todo-subtask:first-child > .todo-subtask__row::before {
+  top: var(--todo-subtask-root-top);
+  bottom: 50%;
+  height: auto;
+  transform: none;
+}
+
+.todo-subtasks__children > .todo-subtask:first-child > .todo-subtask__row::before {
+  top: -10px;
+  bottom: 50%;
+  height: auto;
+  transform: none;
+}
+
+.todo-subtask + .todo-subtask > .todo-subtask__row::before {
+  top: 0;
+  bottom: 50%;
+  height: auto;
+  transform: none;
 }
 
 .todo-subtask__row:hover,
@@ -9101,13 +9073,8 @@ body.is-reminder-window #root {
     width: 11px;
   }
 
-  .todo-subtasks__list::before,
-  .todo-subtasks__children::before {
+  .todo-subtask:not(:last-child)::after {
     left: -16px;
-  }
-
-  .todo-subtask::before {
-    left: -18px;
   }
 
   .todo-subtask__actions {
