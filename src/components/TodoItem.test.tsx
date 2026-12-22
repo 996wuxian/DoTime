@@ -103,4 +103,34 @@ describe("简洁任务卡片", () => {
     expect(html).toContain('aria-label="已收藏"');
     expect(html).toContain('aria-label="已固定到窗口"');
   });
+
+  it("单张图片放在编辑按钮左侧并支持直接点击放大", () => {
+    const html = render({
+      images: [{ id: "one", name: "截图1", dataUrl: "data:image/png;base64,AA==" }],
+    });
+    const imagesIdx = html.indexOf('aria-label="待办图片"');
+    const editIdx = html.indexOf('aria-label="编辑待办"');
+    expect(imagesIdx).toBeGreaterThan(-1);
+    expect(imagesIdx).toBeLessThan(editIdx);
+    expect(html).toContain('aria-label="查看图片 截图1"');
+    expect(html).not.toContain("todo-item__image-count");
+  });
+
+  it("多张图片以堆叠卡片形式渲染在编辑按钮左侧，并显示数量与无嵌套按钮的展开入口", () => {
+    const html = render({
+      images: [
+        { id: "a", name: "图A", dataUrl: "data:image/png;base64,AA==" },
+        { id: "b", name: "图B", dataUrl: "data:image/png;base64,AA==" },
+        { id: "c", name: "图C", dataUrl: "data:image/png;base64,AA==" },
+      ],
+    });
+    const imagesIdx = html.indexOf('aria-label="待办图片"');
+    const editIdx = html.indexOf('aria-label="编辑待办"');
+    expect(imagesIdx).toBeGreaterThan(-1);
+    expect(imagesIdx).toBeLessThan(editIdx);
+    expect(html).toContain('aria-label="展开 3 张待办图片"');
+    expect(html).toContain("todo-item__image-count");
+    expect(html).toContain('aria-label="查看图片 图A"');
+    expect(html).toContain('aria-label="查看图片 图C"');
+  });
 });

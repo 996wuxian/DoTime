@@ -5,6 +5,7 @@ import {
   useState,
   type PointerEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import type { Todo, TodoImage, TodoSubtask } from "../types";
 import { RECURRENCE_LABELS, URGENCY_LABELS } from "../types";
 import {
@@ -203,10 +204,12 @@ function TodoImageThumb({
   todoId,
   image,
   onClick,
+  decorative = false,
 }: {
   todoId: string;
   image: TodoImage;
-  onClick: () => void;
+  onClick?: () => void;
+  decorative?: boolean;
 }) {
   const src = useTodoImageSrc(todoId, image);
   const [imageFailed, setImageFailed] = useState(false);
@@ -214,6 +217,28 @@ function TodoImageThumb({
   useEffect(() => {
     setImageFailed(false);
   }, [src]);
+
+  const content = src && !imageFailed ? (
+    <img
+      src={src}
+      alt=""
+      className="todo-item__image"
+      draggable={false}
+      onError={() => setImageFailed(true)}
+    />
+  ) : (
+    <span className="todo-item__image-fallback" aria-hidden>
+      <IconPhoto size={18} />
+    </span>
+  );
+
+  if (decorative) {
+    return (
+      <span className="todo-item__image-btn" aria-hidden>
+        {content}
+      </span>
+    );
+  }
 
   return (
     <button
@@ -223,19 +248,7 @@ function TodoImageThumb({
       aria-label={`查看图片 ${image.name}`}
       title="点击放大查看"
     >
-      {src && !imageFailed ? (
-        <img
-          src={src}
-          alt=""
-          className="todo-item__image"
-          draggable={false}
-          onError={() => setImageFailed(true)}
-        />
-      ) : (
-        <span className="todo-item__image-fallback" aria-hidden>
-          <IconPhoto size={18} />
-        </span>
-      )}
+      {content}
     </button>
   );
 }
@@ -582,6 +595,13 @@ export function TodoItem({
   const todoImages = todo.images ?? [];
   const imageListRef = useRef<HTMLDivElement | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState<number | null>(null);
+  const [imagesExpanded, setImagesExpanded] = useState(false);
+  const [imagesPinned, setImagesPinned] = useState(false);
+  const imagesRootRef = useRef<HTMLDivElement | null>(null);
+  const visibleImages = todoImages.slice(0, MAX_TODO_IMAGES);
+  const hasMultipleImages = visibleImages.length > 1;
+  const stackedPreviewImages = visibleImages.slice(0, 4);
+  const showExpandedImages = hasMultipleImages && (imagesExpanded || imagesPinned);
   const reminderDueAt = getReminderDueAt(todo);
   const reminderFired =
     reminderDueAt != null &&
@@ -616,6 +636,34 @@ export function TodoItem({
   };
 
   useEffect(() => {
+    if (!imagesPinned) return;
+    const handlePointerDown = (event: globalThis.PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && imagesRootRef.current?.contains(target)) return;
+      setImagesPinned(false);
+      setImagesExpanded(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setImagesPinned(false);
+      setImagesExpanded(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown, true);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [imagesPinned]);
+
+  useEffect(() => {
+    if (detailsCollapsed || !hasMultipleImages) {
+      setImagesPinned(false);
+      setImagesExpanded(false);
+    }
+  }, [detailsCollapsed, hasMultipleImages]);
+
+  useEffect(() => {
     const container = imageListRef.current;
     if (container == null) return;
 
@@ -641,7 +689,7 @@ export function TodoItem({
 
     container.addEventListener("wheel", handleImageWheel, { passive: false });
     return () => container.removeEventListener("wheel", handleImageWheel);
-  }, [todoImages.length, detailsCollapsed]);
+  }, [visibleImages.length, detailsCollapsed, showExpandedImages]);
 
   const activeImage =
     activeImageIndex == null ? null : todoImages[activeImageIndex] ?? null;
@@ -925,6 +973,91 @@ export function TodoItem({
           >
             <IconGripVertical size={16} />
           </button>
+          {visibleImages.length > 0 && !detailsCollapsed && (
+            <div
+              ref={imagesRootRef}
+              className={[
+                "todo-item__images",
+                hasMultipleImages ? "is-multi" : "is-single",
+                showExpandedImages ? "is-expanded" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              aria-label="待办图片"
+              role="region"
+              onMouseEnter={() => {
+                if (hasMultipleImages) setImagesExpanded(true);
+              }}
+              onMouseLeave={() => {
+                if (hasMultipleImages) setImagesExpanded(false);
+              }}
+            >
+              {hasMultipleImages ? (
+                <>
+                  <button
+                    type="button"
+                    className="todo-item__image-stack"
+                    onClick={() => setImagesPinned((pinned) => !pinned)}
+                    aria-expanded={showExpandedImages}
+                    aria-label={
+                      showExpandedImages
+                        ? `收起 ${visibleImages.length} 张待办图片`
+                        : `展开 ${visibleImages.length} 张待办图片`
+                    }
+                    title={`共 ${visibleImages.length} 张图片，悬停或点击展开`}
+                  >
+                    {stackedPreviewImages.map((image, index) => (
+                      <span
+                        key={image.id}
+                        className={`todo-item__stack-card todo-item__stack-card--${index}`}
+                        aria-hidden
+                      >
+                        <TodoImageThumb
+                          todoId={todo.id}
+                          image={image}
+                          decorative
+                        />
+                      </span>
+                    ))}
+                    <span className="todo-item__image-count" aria-hidden>
+                      {visibleImages.length}
+                    </span>
+                  </button>
+                  <div
+                    ref={imageListRef}
+                    className="todo-item__image-fan"
+                    aria-hidden={!showExpandedImages}
+                  >
+                    {visibleImages.map((image, index) => (
+                      <span
+                        key={image.id}
+                        className="todo-item__fan-card"
+                        style={{ transitionDelay: showExpandedImages ? `${Math.min(index, 5) * 28}ms` : "0ms" }}
+                      >
+                        <TodoImageThumb
+                          todoId={todo.id}
+                          image={image}
+                          onClick={() => {
+                            setImagesPinned(false);
+                            setImagesExpanded(false);
+                            setActiveImageIndex(index);
+                          }}
+                        />
+                      </span>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="todo-item__image-stack is-single">
+                  <TodoImageThumb
+                    todoId={todo.id}
+                    image={visibleImages[0]}
+                    onClick={() => setActiveImageIndex(0)}
+                  />
+                </div>
+              )}
+            </div>
+          )}
           <button
             type="button"
             className="btn btn-ghost btn-icon-only btn-edit"
@@ -987,25 +1120,6 @@ export function TodoItem({
             </div>
           )}
       </div>
-
-      {todoImages.length > 0 && !detailsCollapsed && (
-        <div
-          className="todo-item__images"
-          ref={imageListRef}
-          aria-label="待办图片"
-          role="region"
-          tabIndex={0}
-        >
-          {todoImages.slice(0, MAX_TODO_IMAGES).map((image, index) => (
-            <TodoImageThumb
-              key={image.id}
-              todoId={todo.id}
-              image={image}
-              onClick={() => setActiveImageIndex(index)}
-            />
-          ))}
-        </div>
-      )}
 
       {subtasksVisible && (
         <div className="todo-subtasks">
@@ -1116,16 +1230,19 @@ export function TodoItem({
           <p>{todoComment}</p>
         </div>
       )}
-      {activeImage && (
-        <TodoImageLightbox
-          todoId={todo.id}
-          images={todoImages.slice(0, MAX_TODO_IMAGES)}
-          activeIndex={activeImageIndex ?? 0}
-          onNavigate={navigateActiveImage}
-          onRemoveCurrent={removeActiveImage}
-          onClose={() => setActiveImageIndex(null)}
-        />
-      )}
+      {activeImage &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <TodoImageLightbox
+            todoId={todo.id}
+            images={todoImages.slice(0, MAX_TODO_IMAGES)}
+            activeIndex={activeImageIndex ?? 0}
+            onNavigate={navigateActiveImage}
+            onRemoveCurrent={removeActiveImage}
+            onClose={() => setActiveImageIndex(null)}
+          />,
+          document.body,
+        )}
     </div>
   );
 }

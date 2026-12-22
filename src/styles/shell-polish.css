@@ -1174,3 +1174,255 @@ body,
     font-size: 11.5px;
   }
 }
+
+/* ---- 10. Stacked Todo Image Deck (positioned left of edit button) ---- */
+.app-shell .todo-item-shell:has(.todo-item__images.is-expanded),
+.app-shell .todo-item-shell:has(.todo-item__images:hover),
+.app-shell .todo-item-shell:has(.todo-item__images:focus-within) {
+  z-index: 30;
+}
+
+.app-shell .todo-item__images {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  max-width: none;
+  height: 36px;
+  min-height: 36px;
+  margin-right: 6px;
+  padding: 0;
+  overflow: visible;
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.app-shell .todo-item__image-stack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.app-shell .todo-item__image-stack.is-single {
+  width: 34px;
+  height: 34px;
+}
+
+.app-shell .todo-item__image-stack.is-single .todo-item__image-btn {
+  width: 34px;
+  min-width: 34px;
+  max-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  max-height: 34px;
+  border-radius: 9px;
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18), 0 0 0 1px var(--border-strong);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.app-shell .todo-item__image-stack.is-single .todo-item__image-btn:hover,
+.app-shell .todo-item__image-stack.is-single .todo-item__image-btn:focus-visible {
+  transform: translateY(-2px) scale(1.08);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.24), 0 0 0 1px var(--border-strong);
+}
+
+/* Multi-image polaroid-like deck */
+.app-shell .todo-item__stack-card {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 32px;
+  height: 32px;
+  display: block;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.app-shell .todo-item__stack-card .todo-item__image-btn {
+  display: block;
+  position: relative;
+  width: 32px;
+  min-width: 32px;
+  max-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  border-radius: 8px;
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18), 0 0 0 1px var(--border);
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .app-shell .todo-item__stack-card .todo-item__image-btn,
+:root[data-theme="dark"] .app-shell .todo-item__image-stack.is-single .todo-item__image-btn {
+  border-color: #252932;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.app-shell .todo-item__stack-card--0 {
+  z-index: 4;
+  transform: translate(0, 0) rotate(0deg);
+}
+
+.app-shell .todo-item__stack-card--1 {
+  z-index: 3;
+  transform: translate(-5px, 1px) rotate(-9deg);
+}
+
+.app-shell .todo-item__stack-card--2 {
+  z-index: 2;
+  transform: translate(5px, 1px) rotate(9deg);
+}
+
+.app-shell .todo-item__stack-card--3 {
+  z-index: 1;
+  transform: translate(-7px, 2px) rotate(-14deg);
+  opacity: 0.85;
+}
+
+.app-shell .todo-item__images.is-expanded .todo-item__stack-card--0 {
+  transform: translate(0, -2px) rotate(0deg) scale(1.03);
+}
+
+.app-shell .todo-item__images.is-expanded .todo-item__stack-card--1 {
+  transform: translate(-7px, -1px) rotate(-13deg);
+}
+
+.app-shell .todo-item__images.is-expanded .todo-item__stack-card--2 {
+  transform: translate(7px, -1px) rotate(13deg);
+}
+
+.app-shell .todo-item__image-count {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  z-index: 6;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--action-text);
+  border: 1.5px solid var(--bg-card);
+  font-family: var(--system-font);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Invisible hover bridge so moving pointer from stack to tray never flickers */
+.app-shell .todo-item__images.is-multi.is-expanded::after {
+  content: "";
+  position: absolute;
+  left: -16px;
+  right: -8px;
+  bottom: 100%;
+  height: 14px;
+}
+
+/* Upward floating fanned tray */
+.app-shell .todo-item__image-fan {
+  position: absolute;
+  right: -4px;
+  bottom: calc(100% + 10px);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(520px, calc(100vw - 140px));
+  padding: 8px;
+  overflow-x: auto;
+  overflow-y: visible;
+  scrollbar-width: thin;
+  border-radius: 15px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-popover);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.92);
+  transform-origin: right bottom;
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 180ms ease;
+}
+
+.app-shell .todo-item__images.is-expanded .todo-item__image-fan,
+.app-shell .todo-item__images:focus-within .todo-item__image-fan {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.app-shell .todo-item__fan-card {
+  flex: 0 0 68px;
+  width: 68px;
+  height: 68px;
+  display: block;
+  opacity: 0;
+  transform: translateY(8px) scale(0.92);
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-shell .todo-item__images.is-expanded .todo-item__fan-card,
+.app-shell .todo-item__images:focus-within .todo-item__fan-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.app-shell .todo-item__fan-card .todo-item__image-btn {
+  width: 68px;
+  min-width: 68px;
+  max-width: 68px;
+  height: 68px;
+  min-height: 68px;
+  max-height: 68px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease, border-color 150ms ease;
+}
+
+.app-shell .todo-item__fan-card .todo-item__image-btn:hover,
+.app-shell .todo-item__fan-card .todo-item__image-btn:focus-visible {
+  transform: translateY(-3px) scale(1.05);
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+}
+
+.todo-drag-preview .todo-item__image-fan {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .app-shell .todo-item__images {
+    display: inline-flex;
+  }
+
+  .app-shell .todo-item__image-fan {
+    max-width: calc(100vw - 96px);
+  }
+}
