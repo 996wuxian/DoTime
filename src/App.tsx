@@ -16,6 +16,7 @@ import { useAutomaticBackup } from "./hooks/useAutomaticBackup";
 import { RecycleBin } from "./components/RecycleBin";
 import { SettingsButton } from "./components/SettingsButton";
 import { StickyNoteLauncher } from "./components/StickyNoteLauncher";
+import { DockTooltip } from "./components/DockTooltip";
 import { useAppUpdates } from "./hooks/useAppUpdates";
 import { DateNavigator } from "./components/DateNavigator";
 import { CalendarPopover } from "./components/CalendarPopover";
@@ -633,6 +634,8 @@ function App() {
     useState<SubtaskSyncTarget | null>(null);
   const [hasBodyOverflow, setHasBodyOverflow] = useState(false);
   const appBodyRef = useRef<HTMLElement | null>(null);
+  const appDockRef = useRef<HTMLElement | null>(null);
+  const titlebarActionsRef = useRef<HTMLDivElement | null>(null);
   const favoritesMenuRef = useRef<HTMLDivElement | null>(null);
   const confirmDeleteButtonRef = useRef<HTMLButtonElement | null>(null);
   const todoItemRefs = useRef(new Map<string, HTMLElement>());
@@ -2447,6 +2450,7 @@ function App() {
         </nav>
 
         <div
+          ref={titlebarActionsRef}
           className="titlebar-actions"
           data-tauri-drag-region
           onDoubleClick={(event) => {
@@ -2483,7 +2487,8 @@ function App() {
                 ? "进入顶部迷你模式"
                 : "暂无未完成待办，无法进入顶部迷你模式"
             }
-            title={canEnterMiniMode ? "进入顶部迷你模式" : "暂无未完成待办"}
+            data-dock-tooltip={canEnterMiniMode ? "进入顶部迷你模式" : undefined}
+            title={!canEnterMiniMode ? "暂无未完成待办" : undefined}
           >
             <IconDockTop size={17} />
           </button>
@@ -2498,7 +2503,7 @@ function App() {
               })
             }
             aria-label={theme === "dark" ? "切换亮色" : "切换暗色"}
-            title={theme === "dark" ? "切换亮色" : "切换暗色"}
+            data-dock-tooltip={theme === "dark" ? "切换亮色" : "切换暗色"}
           >
             {theme === "dark" ? (
               <IconThemeSun size={17} />
@@ -2506,18 +2511,19 @@ function App() {
               <IconThemeMoon size={17} />
             )}
           </button>
+          <DockTooltip containerRef={titlebarActionsRef} placement="bottom" />
         </div>
         <WindowControls />
       </header>
 
-      <aside className="app-dock" aria-label="快捷工具栏">
+      <aside ref={appDockRef} className="app-dock" aria-label="快捷工具栏">
         <div className="app-dock__group">
           <button
             type="button"
             className="app-dock__primary titlebar-add-todo"
             onClick={() => handleOpenNewTodo(true)}
             aria-label="新建待办"
-            title="新建待办"
+            data-dock-tooltip="新建待办"
           >
             <IconPlus size={19} />
           </button>
@@ -2528,7 +2534,7 @@ function App() {
             className="btn btn-ghost btn-icon-only clipboard-window-toggle"
             onClick={() => void showClipboardWindow()}
             aria-label="打开剪贴板窗口"
-            title="剪贴板"
+            data-dock-tooltip="剪贴板"
           >
             <IconClipboardText size={18} />
           </button>
@@ -2541,7 +2547,7 @@ function App() {
               onClick={() => setFavoritesOpen((open) => !open)}
               aria-label="查看收藏待办"
               aria-expanded={favoritesOpen}
-              title="收藏待办"
+              data-dock-tooltip="收藏待办"
             >
               <IconBookmark size={18} />
             </button>
@@ -2604,14 +2610,18 @@ function App() {
             aria-label={
               dayTodos.length > 0 ? "删除当日全部待办" : "当日暂无待办，无法删除"
             }
+            data-dock-tooltip={
+              dayTodos.length > 0 ? "删除当日全部待办" : undefined
+            }
             title={
-              dayTodos.length > 0 ? "删除当日全部待办" : "当日暂无待办，无法删除"
+              dayTodos.length === 0 ? "当日暂无待办，无法删除" : undefined
             }
           >
             <IconTrash size={17} />
           </button>
           <SettingsButton updates={updates} />
         </div>
+        <DockTooltip containerRef={appDockRef} />
       </aside>
 
       <div className="app-workspace">

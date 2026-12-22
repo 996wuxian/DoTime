@@ -17,7 +17,7 @@ const deletedTime = (time: number) => new Date(time).toLocaleString("zh-CN", { m
 export function RecycleBin({ entries, todos, onRestore, onPurge }: Props) {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" className="btn btn-ghost btn-icon-only recycle-bin-trigger" aria-label={`回收站（${entries.length} 条）`} title="回收站" onClick={() => setOpen(true)}>
+    <button type="button" className="btn btn-ghost btn-icon-only recycle-bin-trigger" aria-label={`回收站（${entries.length} 条）`} data-dock-tooltip={entries.length > 0 ? `回收站 · ${entries.length} 条` : "回收站"} onClick={() => setOpen(true)}>
       <IconRecycle size={17} />{entries.length > 0 && <em>{entries.length > 99 ? "99+" : entries.length}</em>}
     </button>
     {open && <RecycleBinDialog entries={entries} todos={todos} onRestore={onRestore} onPurge={onPurge} onClose={() => setOpen(false)} />}

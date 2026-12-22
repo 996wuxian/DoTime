@@ -284,7 +284,7 @@ export function SettingsButton({ updates }: { updates: ReturnType<typeof useAppU
         aria-label="打开设置"
         aria-haspopup="dialog"
         aria-expanded={open}
-        title="设置"
+        data-dock-tooltip="设置"
         onClick={() => setOpen(true)}
       >
         <IconSettings size={17} />

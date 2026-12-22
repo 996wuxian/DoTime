@@ -8,7 +8,7 @@ export function StickyNoteLauncher() {
   return (
     <div className="sticky-note-launcher">
       <button
-        type="button" className="btn btn-ghost btn-icon-only" title="新建便签" aria-label="新建便签" disabled={busy}
+        type="button" className="btn btn-ghost btn-icon-only" data-dock-tooltip="新建便签" aria-label="新建便签" disabled={busy}
         onClick={() => {
           setBusy(true);
           setError(null);

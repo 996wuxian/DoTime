@@ -104,7 +104,7 @@ export function GlobalSearch({
         aria-label="全局搜索"
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="全局搜索"
+        data-dock-tooltip="全局搜索"
       >
         <IconSearch size={17} />
       </button>

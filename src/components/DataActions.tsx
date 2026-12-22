@@ -384,7 +384,7 @@ export function DataActions({
         aria-label="数据管理"
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="数据管理"
+        data-dock-tooltip="数据管理"
       >
         <IconDatabaseExport size={17} />
       </button>
