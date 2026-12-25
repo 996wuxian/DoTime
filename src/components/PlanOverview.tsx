@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Todo } from "../types";
+import type { Todo, TodoDateSummary } from "../types";
+import { formatTodosForCopy } from "../domain/todoCopy";
 import {
   getCalendarDays,
   getMonthStart,
@@ -17,17 +18,20 @@ import {
   IconListCheck,
 } from "./icons";
 import { AllTodosTimeline } from "./AllTodosTimeline";
+import { BatchCopyPopover } from "./BatchCopyPopover";
 
 export type PlanPeriod = "week" | "month";
 
 interface PlanOverviewProps {
   todos: readonly Todo[];
+  todoDateSummaries: ReadonlyMap<string, TodoDateSummary>;
   anchorDate: string;
   period: PlanPeriod;
   onPeriodChange: (period: PlanPeriod) => void;
   onAnchorDateChange: (date: string) => void;
   onSelectDate: (date: string) => void;
   onSelectTodo: (todo: Todo) => void;
+  onCopyText: (text: string, successMessage: string) => Promise<boolean> | boolean;
   onAllTodosOpenChange?: (open: boolean) => void;
 }
 
@@ -107,12 +111,14 @@ function buildPlanDays(
 
 export function PlanOverview({
   todos,
+  todoDateSummaries,
   anchorDate,
   period,
   onPeriodChange,
   onAnchorDateChange,
   onSelectDate,
   onSelectTodo,
+  onCopyText,
   onAllTodosOpenChange,
 }: PlanOverviewProps) {
   const [allTodosOpen, setAllTodosOpen] = useState(false);
@@ -219,6 +225,14 @@ export function PlanOverview({
               </button>
             </div>
           )}
+          <BatchCopyPopover
+            todos={todos}
+            todoDateSummaries={todoDateSummaries}
+            viewPeriod={period}
+            viewAnchorDate={anchorDate}
+            allTodosOpen={allTodosOpen}
+            onCopyText={onCopyText}
+          />
         </div>
       </header>
 
@@ -252,6 +266,14 @@ export function PlanOverview({
               todos={todos}
               activeDate={anchorDate}
               onSelectTodo={onSelectTodo}
+              onCopyDateTodos={(date, dateTodos) => {
+                const text = formatTodosForCopy(dateTodos, { groupByDate: true });
+                if (!text) return;
+                void onCopyText(
+                  text,
+                  `已复制 ${formatDisplayDate(date)} 的 ${dateTodos.length} 个待办`,
+                );
+              }}
             />
           ) : (
             <>

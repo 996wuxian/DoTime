@@ -815,7 +815,7 @@ dependencies = [
 
 [[package]]
 name = "dotime"
-version = "1.8.12"
+version = "1.8.13"
 dependencies = [
  "semver",
  "serde",

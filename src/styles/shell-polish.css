@@ -903,7 +903,8 @@ body,
   color: var(--action-text);
 }
 
-.app-shell .statistics-navigation {
+.app-shell .statistics-navigation,
+.app-shell .plan-navigation {
   height: 36px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -913,8 +914,22 @@ body,
 }
 
 .app-shell .statistics-navigation .btn-icon-only,
-.app-shell .statistics-navigation__current {
+.app-shell .statistics-navigation__current,
+.app-shell .plan-navigation .btn-icon-only,
+.app-shell .plan-navigation__current {
   border-radius: 999px;
+}
+
+.app-shell .batch-copy__toggle {
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell .batch-copy__toggle.is-active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
 }
 
 .app-shell .statistics-metric,
@@ -1077,7 +1092,8 @@ body,
 /* Popover styling polish */
 .app-shell .global-search__panel,
 .app-shell .favorites-menu__panel,
-.app-shell .calendar-popover {
+.app-shell .calendar-popover,
+.app-shell .batch-copy__panel {
   border-radius: 18px;
   border: 1px solid var(--border);
   background: var(--bg-card);

@@ -1699,8 +1699,10 @@ function App() {
     try {
       await navigator.clipboard.writeText(text);
       showGlobalToast(successMessage, "success");
+      return true;
     } catch {
       showGlobalToast("复制待办失败，请重试", "error");
+      return false;
     }
   };
 
@@ -2468,6 +2470,7 @@ function App() {
             todos={allTodos}
             anchorDate={selectedDate}
             todoDateSummaries={todoDateSummaries}
+            onCopyText={copyTodoText}
             onSelectTodo={(todo) => {
               setSelectedDate(todo.date);
               setMainView("todos");
@@ -2751,10 +2754,12 @@ function App() {
           ) : mainView === "plan" ? (
             <PlanOverview
               todos={allTodos}
+              todoDateSummaries={todoDateSummaries}
               anchorDate={selectedDate}
               period={planPeriod}
               onPeriodChange={setPlanPeriod}
               onAnchorDateChange={setSelectedDate}
+              onCopyText={copyTodoText}
               onAllTodosOpenChange={setPlanAllTodosOpen}
               onSelectTodo={(todo) => {
                 setPlanAllTodosOpen(false);

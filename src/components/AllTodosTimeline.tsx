@@ -8,6 +8,7 @@ import {
 } from "../utils/time";
 import {
   IconCheck,
+  IconClipboardText,
   IconClock,
   IconClockHour4,
   IconListCheck,
@@ -17,6 +18,7 @@ interface AllTodosTimelineProps {
   todos: readonly Todo[];
   activeDate: string;
   onSelectTodo: (todo: Todo) => void;
+  onCopyDateTodos?: (date: string, dateTodos: readonly Todo[]) => void;
 }
 
 const DATE_GROUP_PAGE_SIZE = 8;
@@ -108,6 +110,7 @@ export function AllTodosTimeline({
   todos,
   activeDate,
   onSelectTodo,
+  onCopyDateTodos,
 }: AllTodosTimelineProps) {
   const [visibleDateCount, setVisibleDateCount] = useState(
     DATE_GROUP_PAGE_SIZE,
@@ -219,8 +222,21 @@ export function AllTodosTimeline({
               id={`plan-all-todos-${group.date}`}
               className="plan-all-todos__date"
             >
-              {formatDateHeading(group.date)}
-              <span>{group.todos.length} 个待办</span>
+              <span>{formatDateHeading(group.date)}</span>
+              <span className="plan-all-todos__date-actions">
+                <span>{group.todos.length} 个待办</span>
+                {onCopyDateTodos && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-icon-only plan-all-todos__copy"
+                    onClick={() => onCopyDateTodos(group.date, group.todos)}
+                    aria-label={`复制 ${formatDateHeading(group.date)} 的全部待办`}
+                    title="复制当日待办"
+                  >
+                    <IconClipboardText size={14} />
+                  </button>
+                )}
+              </span>
             </h3>
             <div className="plan-all-todos__items">
               {group.todos.map((todo) => (

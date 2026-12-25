@@ -8,8 +8,20 @@ import {
   type TodoSearchFilters,
   type TodoSearchStatus,
 } from "../domain/todoSearch";
+import {
+  formatTodosForCopy,
+  getPresetDateRange,
+  type TodoCopyDatePreset,
+} from "../domain/todoCopy";
+import { formatDateKey } from "../utils/time";
 import { DatePickerField } from "./DatePickerField";
-import { IconClose, IconFilter, IconSearch } from "./icons";
+import {
+  IconCheck,
+  IconClipboardText,
+  IconClose,
+  IconFilter,
+  IconSearch,
+} from "./icons";
 import { TodoSearchResults } from "./TodoSearchResults";
 
 interface GlobalSearchProps {
@@ -17,7 +29,16 @@ interface GlobalSearchProps {
   anchorDate: string;
   todoDateSummaries: ReadonlyMap<string, TodoDateSummary>;
   onSelectTodo: (todo: Todo) => void;
+  onCopyText: (text: string, successMessage: string) => Promise<boolean> | boolean;
 }
+
+const DATE_PRESETS: Array<{ value: TodoCopyDatePreset; label: string }> = [
+  { value: "today", label: "今天" },
+  { value: "thisWeek", label: "本周" },
+  { value: "lastWeek", label: "上周" },
+  { value: "thisMonth", label: "本月" },
+  { value: "lastMonth", label: "上月" },
+];
 
 const STATUSES: Array<{ value: TodoSearchStatus; label: string }> = [
   { value: "all", label: "全部" },
@@ -38,14 +59,18 @@ export function GlobalSearch({
   anchorDate,
   todoDateSummaries,
   onSelectTodo,
+  onCopyText,
 }: GlobalSearchProps) {
   const [open, setOpen] = useState(false);
   const [filters, setFilters] = useState<TodoSearchFilters>(
     DEFAULT_TODO_SEARCH_FILTERS,
   );
+  const [justCopied, setJustCopied] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const copiedTimerRef = useRef<number | null>(null);
+  const today = formatDateKey();
   const invalidDateRange = isTodoSearchDateRangeInvalid(filters);
   const results = useMemo(
     () => searchTodos(todos, filters),
@@ -64,6 +89,47 @@ export function GlobalSearch({
   ) => {
     setFilters((current) => ({ ...current, [key]: value }));
   };
+
+  const applyDatePreset = (preset: TodoCopyDatePreset) => {
+    const range = getPresetDateRange(preset, today);
+    setFilters((current) => {
+      if (
+        current.startDate === range.startDate &&
+        current.endDate === range.endDate
+      ) {
+        return { ...current, startDate: null, endDate: null };
+      }
+      return {
+        ...current,
+        startDate: range.startDate,
+        endDate: range.endDate,
+      };
+    });
+  };
+
+  const handleCopyResults = async () => {
+    if (invalidDateRange || results.length === 0) return;
+    const text = formatTodosForCopy(results, { groupByDate: true });
+    if (!text) return;
+    const copied = await onCopyText(text, `已复制 ${results.length} 个搜索结果`);
+    if (!copied) return;
+    setJustCopied(true);
+    if (copiedTimerRef.current != null) {
+      window.clearTimeout(copiedTimerRef.current);
+    }
+    copiedTimerRef.current = window.setTimeout(() => {
+      copiedTimerRef.current = null;
+      setJustCopied(false);
+    }, 1500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current != null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    };
+  }, []);
 
   const closeSearch = () => {
     setOpen(false);
@@ -192,6 +258,28 @@ export function GlobalSearch({
                 ))}
               </div>
             </div>
+            <div className="global-search__filter-row">
+              <span>快捷日期</span>
+              <div className="global-search__date-presets" role="group" aria-label="快捷日期范围">
+                {DATE_PRESETS.map((preset) => {
+                  const range = getPresetDateRange(preset.value, today);
+                  const active =
+                    filters.startDate === range.startDate &&
+                    filters.endDate === range.endDate;
+                  return (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      className={active ? "is-active" : ""}
+                      onClick={() => applyDatePreset(preset.value)}
+                      aria-pressed={active}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="global-search__dates">
               <DatePickerField
                 label="起始日期"
@@ -215,8 +303,23 @@ export function GlobalSearch({
           </div>
 
           <div className="global-search__results-header">
-            <strong>搜索结果</strong>
-            <span>{invalidDateRange ? "日期范围无效" : `${results.length} 项`}</span>
+            <div className="global-search__results-meta">
+              <strong>搜索结果</strong>
+              <span>{invalidDateRange ? "日期范围无效" : `${results.length} 项`}</span>
+            </div>
+            <button
+              type="button"
+              className={`btn btn-secondary btn-sm global-search__copy ${
+                justCopied ? "is-copied" : ""
+              }`}
+              onClick={() => void handleCopyResults()}
+              disabled={invalidDateRange || results.length === 0}
+              aria-label="复制当前搜索结果"
+              title="按日期分组复制当前搜索结果"
+            >
+              {justCopied ? <IconCheck size={14} /> : <IconClipboardText size={14} />}
+              <span>{justCopied ? "已复制" : "复制结果"}</span>
+            </button>
           </div>
           <div className="global-search__results">
             <TodoSearchResults
