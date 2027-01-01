@@ -31,6 +31,7 @@ import {
   toggleMaximizeFromTitlebar,
 } from "./components/WindowControls";
 import {
+  IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
   IconChevronUp,
@@ -47,7 +48,10 @@ import {
   IconDownload,
   IconListCheck,
   IconDockTop,
+  IconMinimalEnter,
+  IconMinimalExit,
   IconPencil,
+  IconPin,
   IconPinOff,
   IconPlus,
   IconRepeat,
@@ -83,11 +87,20 @@ import {
   formatDisplayDate,
 } from "./utils/time";
 import {
+  captureCurrentMinimalWindowBounds,
   collapseMiniWindowMode,
   ensureDefaultWindowMode,
+  enterMinimalWindowMode,
   enterMiniWindowMode,
+  exitMinimalWindowMode,
   exitMiniWindowMode,
+  loadMinimalAlwaysOnTop,
+  loadMinimalModePreference,
   revealMiniWindowMode,
+  saveMinimalAlwaysOnTop,
+  saveMinimalModePreference,
+  setMinimalWindowAlwaysOnTop,
+  type WindowModeReturnTarget,
 } from "./utils/windowMode";
 import {
   adjustWindowOpacity,
@@ -577,7 +590,17 @@ function App() {
   const [subtaskEditorTarget, setSubtaskEditorTarget] =
     useState<SubtaskEditorTarget | null>(null);
   const [theme, setTheme] = useState(() => loadTheme());
+  const [minimalMode, setMinimalMode] = useState(() => loadMinimalModePreference());
+  const [minimalAlwaysOnTop, setMinimalAlwaysOnTop] = useState(() => loadMinimalAlwaysOnTop());
+  const [minimalCompletedExpanded, setMinimalCompletedExpanded] = useState(false);
   const [miniMode, setMiniMode] = useState(false);
+  const miniReturnTargetRef = useRef<WindowModeReturnTarget>("normal");
+  const minimalModeRef = useRef(minimalMode);
+  minimalModeRef.current = minimalMode;
+  const minimalAlwaysOnTopRef = useRef(minimalAlwaysOnTop);
+  minimalAlwaysOnTopRef.current = minimalAlwaysOnTop;
+  const miniModeRef = useRef(miniMode);
+  miniModeRef.current = miniMode;
   const [miniIndex, setMiniIndex] = useState(0);
   const [miniAutoHideEnabled, setMiniAutoHideEnabled] = useState(false);
   const [miniAutoHideRevealed, setMiniAutoHideRevealed] = useState(true);
@@ -887,8 +910,61 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!miniMode) void ensureDefaultWindowMode();
-  }, [miniMode]);
+    if (minimalModeRef.current) {
+      void enterMinimalWindowMode({
+        alwaysOnTop: minimalAlwaysOnTopRef.current,
+        captureNormalBounds: false,
+      });
+    } else {
+      void ensureDefaultWindowMode();
+    }
+  }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle("is-minimal-mode", minimalMode && !miniMode);
+    return () => document.body.classList.remove("is-minimal-mode");
+  }, [minimalMode, miniMode]);
+
+  useEffect(() => {
+    if (!minimalMode || miniMode) return;
+    let disposed = false;
+    let saveTimer: number | null = null;
+    let cleanups: Array<() => void> = [];
+
+    const scheduleCapture = () => {
+      if (saveTimer != null) window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(() => {
+        saveTimer = null;
+        if (minimalModeRef.current && !miniModeRef.current) {
+          void captureCurrentMinimalWindowBounds();
+        }
+      }, 240);
+    };
+
+    void import("@tauri-apps/api/window")
+      .then(async ({ getCurrentWindow }) => {
+        const appWindow = getCurrentWindow();
+        const [unlistenResized, unlistenMoved] = await Promise.all([
+          appWindow.onResized(scheduleCapture),
+          appWindow.onMoved(scheduleCapture),
+        ]);
+        if (disposed) {
+          unlistenResized();
+          unlistenMoved();
+          return;
+        }
+        cleanups = [unlistenResized, unlistenMoved];
+      })
+      .catch(() => {
+        cleanups = [];
+      });
+
+    return () => {
+      disposed = true;
+      if (saveTimer != null) window.clearTimeout(saveTimer);
+      cleanups.forEach((cleanup) => cleanup());
+    };
+  }, [minimalMode, miniMode]);
 
   useEffect(() => {
     if (!miniMode) {
@@ -1080,6 +1156,29 @@ function App() {
     () => getTodoTimelineItems(dayTodos, dayCategoryDividers),
     [dayCategoryDividers, dayTodos],
   );
+  const minimalTimeline = useMemo(() => {
+    const activeItems: typeof dayTimelineItems = [];
+    const completedTodos: Todo[] = [];
+    let pendingCategory: (typeof dayTimelineItems)[number] | null = null;
+
+    for (const item of dayTimelineItems) {
+      if (item.type === "category") {
+        pendingCategory = item;
+        continue;
+      }
+      if (item.todo.completed) {
+        completedTodos.push(item.todo);
+        continue;
+      }
+      if (pendingCategory != null) {
+        activeItems.push(pendingCategory);
+        pendingCategory = null;
+      }
+      activeItems.push(item);
+    }
+
+    return { activeItems, completedTodos };
+  }, [dayTimelineItems]);
 
   useEffect(() => {
     if (miniIndex !== activeMiniIndex) setMiniIndex(activeMiniIndex);
@@ -1279,7 +1378,7 @@ function App() {
       resizeObserver.disconnect();
       window.removeEventListener("resize", updateBodyOverflow);
     };
-  }, [dayTodos.length, mainView, planAllTodosOpen, showingEditor]);
+  }, [dayTodos.length, mainView, minimalCompletedExpanded, minimalMode, planAllTodosOpen, showingEditor]);
 
   const handleOpenNewTodo = (open: boolean) => {
     setTodoFormOpen(open);
@@ -1324,9 +1423,64 @@ function App() {
     });
   };
 
+  const handleEnterMinimalMode = async () => {
+    if (minimalModeRef.current || miniModeRef.current) return;
+
+    setFavoritesOpen(false);
+    setAboutOpen(false);
+    setBatchMode(false);
+    setBatchMenuOpen(false);
+    setBatchMoveCalendarOpen(false);
+    setPendingBatchAction(null);
+    setSelectedTodoIds(new Set());
+    setMainView("todos");
+    setCategoryInsertTarget(null);
+    saveMinimalModePreference(true);
+    await enterMinimalWindowMode({
+      alwaysOnTop: minimalAlwaysOnTopRef.current,
+      captureNormalBounds: true,
+    });
+    setMinimalMode(true);
+  };
+
+  const handleExitMinimalMode = async () => {
+    if (!minimalModeRef.current) return;
+
+    saveMinimalModePreference(false);
+    setMinimalMode(false);
+    await exitMinimalWindowMode();
+  };
+
+  const handleToggleMinimalAlwaysOnTop = async () => {
+    const nextAlwaysOnTop = !minimalAlwaysOnTopRef.current;
+    setMinimalAlwaysOnTop(nextAlwaysOnTop);
+    saveMinimalAlwaysOnTop(nextAlwaysOnTop);
+    await setMinimalWindowAlwaysOnTop(nextAlwaysOnTop);
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || miniModeRef.current) return;
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "m") {
+        event.preventDefault();
+        if (minimalModeRef.current) {
+          void handleExitMinimalMode();
+        } else {
+          void handleEnterMinimalMode();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const handleEnterMiniMode = async () => {
     if (!canEnterMiniMode) return;
 
+    miniReturnTargetRef.current = minimalModeRef.current ? "minimal" : "normal";
+    if (minimalModeRef.current) {
+      await captureCurrentMinimalWindowBounds();
+    }
     setEditingTodoId(null);
     setTodoFormOpen(false);
     setSubtaskEditorTarget(null);
@@ -1342,7 +1496,9 @@ function App() {
     setMiniMode(false);
     setMiniAutoHideEnabled(false);
     setMiniAutoHideRevealed(true);
-    await exitMiniWindowMode();
+    await exitMiniWindowMode(miniReturnTargetRef.current, {
+      minimalAlwaysOnTop: minimalAlwaysOnTopRef.current,
+    });
     // 最后再关一次子待办窗口，兜底处理退出瞬间仍在途的 show 请求，
     // 避免迷你子待办窗口残留在桌面上。
     await closeMiniSubtasksWindow();
@@ -2341,8 +2497,152 @@ function App() {
   const completionRate =
     stats.total > 0 ? Math.round((stats.done / stats.total) * 100) : 0;
 
+  const renderTodoCard = (todo: Todo) => (
+    <TodoItem
+      itemRef={setTodoItemRef(todo.id)}
+      todo={todo}
+      liveElapsed={getLiveElapsed(todo)}
+      remaining={getCountdownRemaining(todo)}
+      isHighlighted={highlightedTodoId === todo.id}
+      isDragging={draggingTodoId === todo.id}
+      dropPosition={
+        activeTodoDropTarget?.targetType === "todo" &&
+        activeTodoDropTarget.targetId === todo.id
+          ? activeTodoDropTarget.position
+          : null
+      }
+      batchMode={!minimalMode && batchMode}
+      isBatchSelected={selectedTodoIds.has(todo.id)}
+      isPinned={pinnedTodoSlots.has(todo.id)}
+      minimal={minimalMode}
+      onStart={() => startTiming(todo.id)}
+      onPause={() => pauseTiming(todo.id)}
+      onStop={() => stopTiming(todo.id)}
+      onToggle={() => handleToggleTodoCompletion(todo)}
+      onRemove={() => handleRemoveTodo(todo.id)}
+      onEdit={() => handleStartEdit(todo.id)}
+      onReset={() => {
+        setPendingDeleteTodoId(null);
+        setPendingDeleteSubtask(null);
+        setPendingResetTodoId(todo.id);
+      }}
+      onUpdateComment={(comment) => updateComment(todo.id, comment)}
+      onUpdateImages={(images) => updateTodoImages(todo.id, images)}
+      onToggleFavorite={() => toggleFavorite(todo.id)}
+      onCopy={() => void copyTodoText(todo.title, "已复制待办标题")}
+      onPin={() => void togglePinnedTodoWindow(todo)}
+      onToggleBatchSelect={() => handleToggleBatchSelect(todo.id)}
+      onAddSubtask={(parentSubtaskId) =>
+        handleStartAddSubtask(todo.id, parentSubtaskId)
+      }
+      onEditSubtask={(subtaskId) => handleStartEditSubtask(todo.id, subtaskId)}
+      onSyncSubtask={(subtaskId) => {
+        setPendingDeleteTodoId(null);
+        setPendingDeleteSubtask(null);
+        setPendingSyncSubtask({
+          todoId: todo.id,
+          subtaskId,
+        });
+      }}
+      onToggleSubtask={(subtaskId) => toggleSubtask(todo.id, subtaskId)}
+      onRemoveSubtask={(subtaskId) =>
+        setPendingDeleteSubtask({
+          todoId: todo.id,
+          subtaskId,
+        })
+      }
+      onReorderSubtask={(draggedSubtaskId, targetSubtaskId) =>
+        reorderSubtask(todo.id, draggedSubtaskId, targetSubtaskId)
+      }
+      onStartSubtask={(subtaskId) => startSubtaskTiming(todo.id, subtaskId)}
+      onPauseSubtask={(subtaskId) => pauseSubtaskTiming(todo.id, subtaskId)}
+      onStopSubtask={(subtaskId) => stopSubtaskTiming(todo.id, subtaskId)}
+      onDragHandlePointerDown={handleTodoDragHandlePointerDown(todo.id)}
+    />
+  );
+
   return (
-    <div className="app app-shell">
+    <div className={`app app-shell ${minimalMode ? "is-minimal" : ""}`}>
+      {minimalMode ? (
+        <header
+          className="titlebar titlebar--minimal"
+          data-tauri-drag-region
+          onDoubleClick={(event) => {
+            if (event.target === event.currentTarget) {
+              void toggleMaximizeFromTitlebar();
+            }
+          }}
+        >
+          <div className="minimal-titlebar__left">
+            <DateNavigator
+              value={selectedDate}
+              todoSummaries={todoDateSummaries}
+              onChange={setSelectedDate}
+              compact
+            />
+            <span
+              className={`minimal-progress-pill ${
+                stats.timing > 0 ? "is-timing" : ""
+              } ${
+                stats.total > 0 && completionRate === 100 ? "is-complete" : ""
+              }`}
+              title={`完成进度 ${completionRate}%（${stats.done}/${stats.total}）${
+                stats.totalActual > 0
+                  ? ` · 今日总耗时 ${formatDurationCompact(stats.totalActual)}`
+                  : ""
+              }`}
+            >
+              <i className="minimal-progress-pill__dot" aria-hidden />
+              <span>
+                {stats.done}/{stats.total}
+              </span>
+            </span>
+          </div>
+
+          <div
+            className="minimal-titlebar__drag"
+            data-tauri-drag-region
+            onDoubleClick={() => void toggleMaximizeFromTitlebar()}
+          />
+
+          <div ref={titlebarActionsRef} className="titlebar-actions minimal-titlebar__actions">
+            {canEnterMiniMode && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon-only dock-toggle"
+                onClick={() => void handleEnterMiniMode()}
+                aria-label="进入顶部迷你模式"
+                data-dock-tooltip="顶部迷你条"
+              >
+                <IconDockTop size={15} />
+              </button>
+            )}
+            <button
+              type="button"
+              className={`btn btn-ghost btn-icon-only minimal-pin-toggle ${
+                minimalAlwaysOnTop ? "is-active" : ""
+              }`}
+              onClick={() => void handleToggleMinimalAlwaysOnTop()}
+              aria-pressed={minimalAlwaysOnTop}
+              aria-label={minimalAlwaysOnTop ? "取消窗口置顶" : "窗口置顶"}
+              data-dock-tooltip={minimalAlwaysOnTop ? "取消置顶" : "窗口置顶"}
+            >
+              {minimalAlwaysOnTop ? <IconPin size={15} /> : <IconPinOff size={15} />}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon-only minimal-mode-toggle"
+              onClick={() => void handleExitMinimalMode()}
+              aria-label="退出极简模式"
+              data-dock-tooltip="完整模式 (Ctrl+Shift+M)"
+            >
+              <IconMinimalExit size={16} />
+            </button>
+            <DockTooltip containerRef={titlebarActionsRef} placement="bottom" />
+          </div>
+          <WindowControls />
+        </header>
+      ) : (
       <header className="titlebar" data-tauri-drag-region>
         <div className="brand" data-tauri-drag-region>
           <button
@@ -2482,6 +2782,15 @@ function App() {
           />
           <button
             type="button"
+            className="btn btn-ghost btn-icon-only minimal-mode-toggle"
+            onClick={() => void handleEnterMinimalMode()}
+            aria-label="进入极简模式"
+            data-dock-tooltip="极简模式 (Ctrl+Shift+M)"
+          >
+            <IconMinimalEnter size={17} />
+          </button>
+          <button
+            type="button"
             className="btn btn-ghost btn-icon-only dock-toggle"
             onClick={() => void handleEnterMiniMode()}
             disabled={!canEnterMiniMode}
@@ -2518,7 +2827,9 @@ function App() {
         </div>
         <WindowControls />
       </header>
+      )}
 
+      {!minimalMode && (
       <aside ref={appDockRef} className="app-dock" aria-label="快捷工具栏">
         <div className="app-dock__group">
           <button
@@ -2626,21 +2937,24 @@ function App() {
         </div>
         <DockTooltip containerRef={appDockRef} />
       </aside>
+      )}
 
       <div className="app-workspace">
       <main
         ref={appBodyRef}
         className={`app-body ${
-          mainView === "todos" && !showingEditor
+          mainView === "todos" && !showingEditor && !minimalMode
             ? "is-daily-todos-view"
             : ""
+        } ${
+          minimalMode ? "is-minimal-body" : ""
         } ${
           mainView === "plan" && planAllTodosOpen
             ? "is-plan-all-todos-view"
             : ""
         }`}
       >
-        {mainView === "todos" && !showingEditor && (
+        {!minimalMode && mainView === "todos" && !showingEditor && (
           <DailyPinnedTodos
             todos={dailyPinnedTodos}
             isDropTarget={dailyPinDropTarget}
@@ -2674,7 +2988,7 @@ function App() {
               : ""
           }`}
         >
-          {mainView === "todos" && !showingEditor && (
+          {!minimalMode && mainView === "todos" && !showingEditor && (
             <section
               className="today-overview"
               aria-label="当日概览"
@@ -2879,29 +3193,110 @@ function App() {
                 key={selectedDate}
                 date={selectedDate}
                 onAdd={handleAddTodoDraft}
+                minimal={minimalMode}
+                onOpenFullForm={
+                  minimalMode ? () => handleOpenNewTodo(true) : undefined
+                }
               />
               <section
                 className={`todo-list ${
+                  minimalMode ? "is-minimal" : ""
+                } ${
                   draggingTodoId != null ? "is-dragging" : ""
                 } ${dailyPinnedDayDropTarget ? "is-pinned-drop-target" : ""}`}
                 data-daily-todo-list
                 aria-label="当前日期待办列表"
               >
                 {dayTodos.length === 0 ? (
-                  <div className="empty-state card">
-                    <img
-                      src="/logo.png"
-                      alt=""
-                      className="empty-state__logo"
-                      draggable={false}
-                    />
+                  <div className={`empty-state card ${minimalMode ? "is-minimal" : ""}`}>
+                    {!minimalMode && (
+                      <img
+                        src="/logo.png"
+                        alt=""
+                        className="empty-state__logo"
+                        draggable={false}
+                      />
+                    )}
                     <h2>这一天还没有待办</h2>
                     <p>
                       {dailyPinnedDayDropTarget
                         ? "松手即可添加固定待办"
-                        : "在上方输入任务，按 Enter 添加；需要提醒或倒计时，可点击左侧 + 新建待办。"}
+                        : minimalMode
+                          ? "在上方输入任务按 Enter 添加，或点右侧 + 设置倒计时与提醒。"
+                          : "在上方输入任务，按 Enter 添加；需要提醒或倒计时，可点击左侧 + 新建待办。"}
                     </p>
                   </div>
+                ) : minimalMode ? (
+                  <>
+                    {minimalTimeline.activeItems.length === 0 ? (
+                      <div className="minimal-all-done" role="status">
+                        <IconCircleCheck size={16} />
+                        <span>
+                          今日待办已全部完成（{stats.done}/{stats.total}）
+                        </span>
+                      </div>
+                    ) : (
+                      minimalTimeline.activeItems.map((item) => {
+                        if (item.type === "category") {
+                          return (
+                            <TodoCategoryDividerRow
+                              key={item.divider.id}
+                              divider={item.divider}
+                              dropPosition={
+                                activeTodoDropTarget?.targetType === "category" &&
+                                activeTodoDropTarget.targetId === item.divider.id
+                                  ? activeTodoDropTarget.position
+                                  : null
+                              }
+                              onRename={(title) =>
+                                updateCategoryDivider(item.divider.id, title)
+                              }
+                              onRemove={() => removeCategoryDivider(item.divider.id)}
+                            />
+                          );
+                        }
+
+                        return (
+                          <div key={item.todo.id} className="todo-timeline-group">
+                            {renderTodoCard(item.todo)}
+                          </div>
+                        );
+                      })
+                    )}
+
+                    {minimalTimeline.completedTodos.length > 0 && (
+                      <section
+                        className="minimal-completed"
+                        aria-label="已完成待办"
+                      >
+                        <button
+                          type="button"
+                          className="minimal-completed__toggle"
+                          onClick={() =>
+                            setMinimalCompletedExpanded((expanded) => !expanded)
+                          }
+                          aria-expanded={minimalCompletedExpanded}
+                        >
+                          {minimalCompletedExpanded ? (
+                            <IconChevronDown size={14} />
+                          ) : (
+                            <IconChevronRight size={14} />
+                          )}
+                          <span>已完成</span>
+                          <em>{minimalTimeline.completedTodos.length}</em>
+                        </button>
+                        {minimalCompletedExpanded && (
+                          <div className="minimal-completed__list">
+                            {minimalTimeline.completedTodos.map((todo) => (
+                              <div key={todo.id} className="todo-timeline-group">
+                                {renderTodoCard(todo)}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </section>
+                    )}
+                  </>
                 ) : (
                   dayTimelineItems.map((item, index) => {
                     const nextItem = dayTimelineItems[index + 1];
@@ -2941,88 +3336,7 @@ function App() {
 
                     return (
                       <div key={todo.id} className="todo-timeline-group">
-                        <TodoItem
-                          itemRef={setTodoItemRef(todo.id)}
-                          todo={todo}
-                          liveElapsed={getLiveElapsed(todo)}
-                          remaining={getCountdownRemaining(todo)}
-                          isHighlighted={highlightedTodoId === todo.id}
-                          isDragging={draggingTodoId === todo.id}
-                          dropPosition={
-                            activeTodoDropTarget?.targetType === "todo" &&
-                            activeTodoDropTarget.targetId === todo.id
-                              ? activeTodoDropTarget.position
-                              : null
-                          }
-                          batchMode={batchMode}
-                          isBatchSelected={selectedTodoIds.has(todo.id)}
-                          isPinned={pinnedTodoSlots.has(todo.id)}
-                          onStart={() => startTiming(todo.id)}
-                          onPause={() => pauseTiming(todo.id)}
-                          onStop={() => stopTiming(todo.id)}
-                          onToggle={() => handleToggleTodoCompletion(todo)}
-                          onRemove={() => handleRemoveTodo(todo.id)}
-                          onEdit={() => handleStartEdit(todo.id)}
-                          onReset={() => {
-                            setPendingDeleteTodoId(null);
-                            setPendingDeleteSubtask(null);
-                            setPendingResetTodoId(todo.id);
-                          }}
-                          onUpdateComment={(comment) =>
-                            updateComment(todo.id, comment)
-                          }
-                          onUpdateImages={(images) =>
-                            updateTodoImages(todo.id, images)
-                          }
-                          onToggleFavorite={() => toggleFavorite(todo.id)}
-                          onCopy={() => void copyTodoText(todo.title, "已复制待办标题")}
-                          onPin={() => void togglePinnedTodoWindow(todo)}
-                          onToggleBatchSelect={() =>
-                            handleToggleBatchSelect(todo.id)
-                          }
-                          onAddSubtask={(parentSubtaskId) =>
-                            handleStartAddSubtask(todo.id, parentSubtaskId)
-                          }
-                          onEditSubtask={(subtaskId) =>
-                            handleStartEditSubtask(todo.id, subtaskId)
-                          }
-                          onSyncSubtask={(subtaskId) => {
-                            setPendingDeleteTodoId(null);
-                            setPendingDeleteSubtask(null);
-                            setPendingSyncSubtask({
-                              todoId: todo.id,
-                              subtaskId,
-                            });
-                          }}
-                          onToggleSubtask={(subtaskId) =>
-                            toggleSubtask(todo.id, subtaskId)
-                          }
-                          onRemoveSubtask={(subtaskId) =>
-                            setPendingDeleteSubtask({
-                              todoId: todo.id,
-                              subtaskId,
-                            })
-                          }
-                          onReorderSubtask={(draggedSubtaskId, targetSubtaskId) =>
-                            reorderSubtask(
-                              todo.id,
-                              draggedSubtaskId,
-                              targetSubtaskId,
-                            )
-                          }
-                          onStartSubtask={(subtaskId) =>
-                            startSubtaskTiming(todo.id, subtaskId)
-                          }
-                          onPauseSubtask={(subtaskId) =>
-                            pauseSubtaskTiming(todo.id, subtaskId)
-                          }
-                          onStopSubtask={(subtaskId) =>
-                            stopSubtaskTiming(todo.id, subtaskId)
-                          }
-                          onDragHandlePointerDown={handleTodoDragHandlePointerDown(
-                            todo.id,
-                          )}
-                        />
+                        {renderTodoCard(todo)}
                         {insertTarget && (
                           <TodoCategoryInsertRow
                             active={insertActive}
@@ -3058,7 +3372,7 @@ function App() {
             <IconChevronUp size={18} />
           </button>
         )}
-        {mainView === "todos" && !showingEditor && dayTodos.length > 0 && (
+        {!minimalMode && mainView === "todos" && !showingEditor && dayTodos.length > 0 && (
           <div
             className={`batch-actions ${batchMenuOpen ? "is-open" : ""} ${
               batchMode ? "is-active" : ""
@@ -3245,7 +3559,7 @@ function App() {
             </button>
           </div>
         )}
-        {mainView === "todos" && !showingEditor && pinnedTodoSlots.size > 0 && (
+        {!minimalMode && mainView === "todos" && !showingEditor && pinnedTodoSlots.size > 0 && (
           <div className="pinned-clear-actions">
             <button
               type="button"

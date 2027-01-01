@@ -133,4 +133,48 @@ describe("简洁任务卡片", () => {
     expect(html).toContain('aria-label="查看图片 图A"');
     expect(html).toContain('aria-label="查看图片 图C"');
   });
+
+  it("极简模式下精简时间轴、大号倒计时和默认展开内容，并把编辑收进更多菜单", () => {
+    const onEdit = vi.fn();
+    const menu = vi.spyOn(taskActionMenu, "TaskActionMenu");
+    try {
+      const html = render(
+        {
+          urgency: "medium",
+          countdownEnabled: true,
+          isTiming: true,
+          timingStartedAt: now,
+          subtasks: [subtask],
+          comment: "仅在需要时查看备注",
+          images: [{ id: "bill", name: "账单图", dataUrl: "data:image/png;base64,AA==" }],
+        },
+        { minimal: true, onEdit },
+      );
+
+      expect(html).toContain("is-minimal");
+      expect(html).not.toContain("todo-item__time-stack");
+      expect(html).not.toContain('class="todo-item__timer"');
+      expect(html).not.toContain("timer-display");
+      expect(html).not.toContain("urgency-icon--medium");
+      expect(html).not.toContain('aria-label="编辑待办"');
+      expect(html).not.toContain("核对明细");
+      expect(html).not.toContain("仅在需要时查看备注");
+      expect(html).toContain("剩余 04:00");
+      expect(html).toContain('aria-label="查看 1 张图片"');
+      expect(html).toContain('aria-label="查看备注"');
+      expect(html).toContain('aria-label="展开子待办"');
+
+      const [{ actions }] = menu.mock.calls[0];
+      expect(actions[0].label).toBe("编辑待办");
+      actions[0].onSelect();
+      expect(onEdit).toHaveBeenCalledOnce();
+    } finally {
+      menu.mockRestore();
+    }
+  });
+
+  it("极简模式下仍为高紧急度任务保留火苗提示", () => {
+    const html = render({ urgency: "high" }, { minimal: true });
+    expect(html).toContain("urgency-icon--high");
+  });
 });

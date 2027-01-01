@@ -37,6 +37,8 @@ import {
   IconFilter as TbFilter,
   IconFlame as TbFlame,
   IconGripVertical as TbGripVertical,
+  IconLayoutSidebarLeftCollapse as TbLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand as TbLayoutSidebarLeftExpand,
   IconPhoto as TbPhoto,
   IconPin as TbPin,
   IconPinnedOff as TbPinnedOff,
@@ -152,6 +154,8 @@ export const IconFilter = wrap(TbFilter);
 export const IconFlame = wrap(TbFlame);
 export const IconPencil = wrap(TbPencil);
 export const IconGripVertical = wrap(TbGripVertical);
+export const IconMinimalEnter = wrap(TbLayoutSidebarLeftCollapse);
+export const IconMinimalExit = wrap(TbLayoutSidebarLeftExpand);
 export const IconPhoto = wrap(TbPhoto);
 export const IconPin = wrap(TbPin);
 export const IconPinOff = wrap(TbPinnedOff);

@@ -55,6 +55,7 @@ interface TodoItemProps {
   batchMode?: boolean;
   isBatchSelected?: boolean;
   isPinned?: boolean;
+  minimal?: boolean;
   itemRef?: (node: HTMLElement | null) => void;
   onStart: () => void;
   onPause: () => void;
@@ -532,6 +533,7 @@ export function TodoItem({
   batchMode = false,
   isBatchSelected = false,
   isPinned = false,
+  minimal = false,
   itemRef,
   onStart,
   onPause,
@@ -558,7 +560,10 @@ export function TodoItem({
   onDragHandlePointerDown,
 }: TodoItemProps) {
   const [detailsExpanded, setDetailsExpanded] = useState(isHighlighted);
-  const [subtasksCollapsed, setSubtasksCollapsed] = useState(false);
+  const [subtasksCollapsed, setSubtasksCollapsed] = useState(
+    () => minimal && !isHighlighted,
+  );
+  const [minimalCommentOpen, setMinimalCommentOpen] = useState(false);
   const [collapsedSubtaskIds, setCollapsedSubtaskIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -617,7 +622,15 @@ export function TodoItem({
   }, [todo.completed]);
 
   useEffect(() => {
-    if (isHighlighted) setDetailsExpanded(true);
+    setSubtasksCollapsed(minimal);
+    if (!minimal) setMinimalCommentOpen(false);
+  }, [minimal]);
+
+  useEffect(() => {
+    if (isHighlighted) {
+      setDetailsExpanded(true);
+      setSubtasksCollapsed(false);
+    }
   }, [isHighlighted]);
 
   const handleOpenCommentEditor = () => {
@@ -775,6 +788,7 @@ export function TodoItem({
       data-todo-id={todo.id}
       className={[
         "todo-item-shell",
+        minimal ? "is-minimal" : "",
         subtasksVisible ? "has-open-subtasks" : "",
         batchMode ? "is-batch-mode" : "",
         dropPosition ? `is-drop-${dropPosition}` : "",
@@ -800,6 +814,7 @@ export function TodoItem({
       className={[
         "todo-item",
         "card",
+        minimal ? "is-minimal" : "",
         countdownEnabled ? "has-countdown" : "",
         countdownEnabled && liveElapsed > 0 ? "has-countdown-elapsed" : "",
         reminderEnabled ? "has-reminder" : "",
@@ -817,28 +832,30 @@ export function TodoItem({
         .filter(Boolean)
         .join(" ")}
     >
-      <div
-        className={`todo-item__time-stack ${
-          todo.completed && completedTime ? "is-dual" : ""
-        }`}
-      >
-        <time
-          className="todo-item__created-time"
-          dateTime={new Date(todo.createdAt).toISOString()}
-          aria-label={`添加时间 ${createdTime}`}
+      {!minimal && (
+        <div
+          className={`todo-item__time-stack ${
+            todo.completed && completedTime ? "is-dual" : ""
+          }`}
         >
-          {createdTime}
-        </time>
-        {todo.completed && completedAt != null && completedTime && (
           <time
-            className="todo-item__completed-time"
-            dateTime={new Date(completedAt).toISOString()}
-            aria-label={`完成时间 ${completedTime}`}
+            className="todo-item__created-time"
+            dateTime={new Date(todo.createdAt).toISOString()}
+            aria-label={`添加时间 ${createdTime}`}
           >
-            {completedTime}
+            {createdTime}
           </time>
-        )}
-      </div>
+          {todo.completed && completedAt != null && completedTime && (
+            <time
+              className="todo-item__completed-time"
+              dateTime={new Date(completedAt).toISOString()}
+              aria-label={`完成时间 ${completedTime}`}
+            >
+              {completedTime}
+            </time>
+          )}
+        </div>
+      )}
       <div className="todo-item__top">
         <button
           type="button"
@@ -870,14 +887,16 @@ export function TodoItem({
                 <IconPin size={13} />
               </span>
             )}
-            <span
-              className={`urgency-icon urgency-icon--${todo.urgency}`}
-              title={`紧急程度：${URGENCY_LABELS[todo.urgency]}`}
-              aria-label={`紧急程度：${URGENCY_LABELS[todo.urgency]}`}
-            >
-              <IconFlame size={13} />
-            </span>
-            {!todo.completed && todo.isTiming && (
+            {(!minimal || todo.urgency === "high" || todo.urgency === "critical") && (
+              <span
+                className={`urgency-icon urgency-icon--${todo.urgency}`}
+                title={`紧急程度：${URGENCY_LABELS[todo.urgency]}`}
+                aria-label={`紧急程度：${URGENCY_LABELS[todo.urgency]}`}
+              >
+                <IconFlame size={13} />
+              </span>
+            )}
+            {!todo.completed && todo.isTiming && !minimal && (
               <span
                 className={`status-badge status-badge--${
                   todo.isTiming ? "active" : "idle"
@@ -916,15 +935,17 @@ export function TodoItem({
             {countdownEnabled && !detailsCollapsed && (
               <span
                 className={`meta-item ${
-                  countdownOnlyEnabled && !todo.completed
+                  (countdownOnlyEnabled || (minimal && todo.isTiming)) && !todo.completed
                     ? "meta-countdown-remaining"
                     : ""
-                }`}
+                } ${minimal && overtime ? "meta-countdown-overtime" : ""}`}
               >
                 <IconClock size={13} />
-                {countdownOnlyEnabled && !todo.completed
-                  ? `剩余 ${formatDuration(remaining)}`
-                  : `计划 ${formatDuration(todo.plannedSeconds)}`}
+                {minimal && overtime
+                  ? `超时 +${formatDuration(liveElapsed - todo.plannedSeconds)}`
+                  : (countdownOnlyEnabled || (minimal && todo.isTiming)) && !todo.completed
+                    ? `剩余 ${formatDuration(remaining)}`
+                    : `计划 ${formatDuration(todo.plannedSeconds)}`}
               </span>
             )}
             {todo.reminderEnabled && todo.reminderTime && !detailsCollapsed && (
@@ -937,8 +958,9 @@ export function TodoItem({
                 )} ${todo.reminderTime}`}
               >
                 <IconBell size={13} />
-                {reminderFired ? "已提醒" : "提醒"}{" "}
-                {formatReminderMeta(todo.date, todo.reminderTime)}
+                {minimal
+                  ? formatReminderMeta(todo.date, todo.reminderTime)
+                  : `${reminderFired ? "已提醒" : "提醒"} ${formatReminderMeta(todo.date, todo.reminderTime)}`}
               </span>
             )}
             {todo.recurrence && !detailsCollapsed && (
@@ -947,7 +969,7 @@ export function TodoItem({
                 {RECURRENCE_LABELS[todo.recurrence.frequency]}
               </span>
             )}
-            {timeTrackingEnabled && (liveElapsed > 0 || todo.isTiming) && (todo.actualDurationSeconds == null || todo.isTiming) && (
+            {timeTrackingEnabled && (liveElapsed > 0 || todo.isTiming) && (todo.actualDurationSeconds == null || todo.isTiming) && !(minimal && countdownEnabled && todo.isTiming) && (
               <span className="meta-item meta-elapsed">
                 <IconClockHour4 size={13} />
                 已用 {formatDuration(liveElapsed)}
@@ -958,6 +980,31 @@ export function TodoItem({
                 <IconCheck size={13} />
                 完成耗时 {formatDurationHuman(todo.actualDurationSeconds)}
               </span>
+            )}
+            {minimal && visibleImages.length > 0 && !detailsCollapsed && (
+              <button
+                type="button"
+                className="meta-item meta-chip-btn"
+                onClick={() => setActiveImageIndex(0)}
+                aria-label={`查看 ${visibleImages.length} 张图片`}
+                title={`查看 ${visibleImages.length} 张图片`}
+              >
+                <IconPhoto size={12} />
+                {visibleImages.length}
+              </button>
+            )}
+            {minimal && todoComment && !detailsCollapsed && !commentEditorOpen && (
+              <button
+                type="button"
+                className={`meta-item meta-chip-btn ${minimalCommentOpen ? "is-active" : ""}`}
+                onClick={() => setMinimalCommentOpen((open) => !open)}
+                aria-expanded={minimalCommentOpen}
+                aria-label={minimalCommentOpen ? "收起备注" : "查看备注"}
+                title={minimalCommentOpen ? "收起备注" : "查看备注"}
+              >
+                <IconMessageCircle size={12} />
+                备注
+              </button>
             )}
           </div>
 
@@ -973,7 +1020,7 @@ export function TodoItem({
           >
             <IconGripVertical size={16} />
           </button>
-          {visibleImages.length > 0 && !detailsCollapsed && (
+          {!minimal && visibleImages.length > 0 && !detailsCollapsed && (
             <div
               ref={imagesRootRef}
               className={[
@@ -1058,15 +1105,17 @@ export function TodoItem({
               )}
             </div>
           )}
-          <button
-            type="button"
-            className="btn btn-ghost btn-icon-only btn-edit"
-            onClick={onEdit}
-            aria-label="编辑待办"
-            title="编辑待办"
-          >
-            <IconPencil size={16} />
-          </button>
+          {!minimal && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon-only btn-edit"
+              onClick={onEdit}
+              aria-label="编辑待办"
+              title="编辑待办"
+            >
+              <IconPencil size={16} />
+            </button>
+          )}
           {todo.recordTimeEnabled &&
             !todo.completed &&
             !todo.isTiming &&
@@ -1095,6 +1144,7 @@ export function TodoItem({
           <TaskActionMenu
             label="待办更多操作"
             actions={[
+              ...(minimal ? [{ label: "编辑待办", icon: <IconPencil size={16} />, onSelect: onEdit }] : []),
               { label: "添加子待办", icon: <IconPlus size={16} />, onSelect: () => {
                 setDetailsExpanded(true);
                 setSubtasksCollapsed(false);
@@ -1163,7 +1213,7 @@ export function TodoItem({
         </div>
       )}
 
-      {countdownEnabled && todo.isTiming && (
+      {!minimal && countdownEnabled && todo.isTiming && (
         <div className="todo-item__timer">
           <div className="timer-display">
             <span className="timer-display__label">
@@ -1181,7 +1231,7 @@ export function TodoItem({
         </div>
       )}
 
-      {todo.completed && hasDetails && !commentEditorOpen && (
+      {!minimal && todo.completed && hasDetails && !commentEditorOpen && (
         <button
           type="button"
           className="todo-item__details-toggle"
@@ -1224,7 +1274,7 @@ export function TodoItem({
       </div>
     )}
 
-      {!commentEditorOpen && todoComment && !detailsCollapsed && (
+      {!commentEditorOpen && todoComment && !detailsCollapsed && (!minimal || minimalCommentOpen) && (
         <div className="todo-item__comment">
           <IconMessageCircle size={14} />
           <p>{todoComment}</p>

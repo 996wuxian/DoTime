@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TodoDateSummary } from "../types";
 import { shiftDateKey } from "../utils/calendar";
-import { formatDisplayDate } from "../utils/time";
+import { formatDateKey, formatDisplayDate } from "../utils/time";
 import {
   IconCalendarEvent,
   IconChevronLeft,
@@ -13,12 +13,25 @@ interface DateNavigatorProps {
   value: string;
   todoSummaries: ReadonlyMap<string, TodoDateSummary>;
   onChange: (date: string) => void;
+  compact?: boolean;
+}
+
+function formatCompactDateLabel(dateKey: string): string {
+  const today = formatDateKey();
+  const [y, m, d] = dateKey.split("-");
+  const shortDate = `${Number(m)}/${Number(d)}`;
+  if (dateKey === today) return `今天 ${shortDate}`;
+  if (dateKey === shiftDateKey(today, -1)) return `昨天 ${shortDate}`;
+  if (dateKey === shiftDateKey(today, 1)) return `明天 ${shortDate}`;
+  const currentYear = today.slice(0, 4);
+  return y === currentYear ? shortDate : formatDisplayDate(dateKey);
 }
 
 export function DateNavigator({
   value,
   todoSummaries,
   onChange,
+  compact = false,
 }: DateNavigatorProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -51,7 +64,10 @@ export function DateNavigator({
   };
 
   return (
-    <div ref={containerRef} className="date-navigator">
+    <div
+      ref={containerRef}
+      className={`date-navigator ${compact ? "is-compact" : ""}`}
+    >
       <div className="date-nav">
         <button
           type="button"
@@ -60,7 +76,7 @@ export function DateNavigator({
           aria-label="前一天"
           title="前一天"
         >
-          <IconChevronLeft size={18} />
+          <IconChevronLeft size={compact ? 15 : 18} />
         </button>
         <button
           ref={triggerRef}
@@ -70,10 +86,12 @@ export function DateNavigator({
           aria-label="选择日期"
           aria-expanded={open}
           aria-haspopup="dialog"
-          title="选择日期"
+          title={formatDisplayDate(value)}
         >
-          <IconCalendarEvent size={14} />
-          <span className="date-nav__text">{formatDisplayDate(value)}</span>
+          {!compact && <IconCalendarEvent size={14} />}
+          <span className="date-nav__text">
+            {compact ? formatCompactDateLabel(value) : formatDisplayDate(value)}
+          </span>
         </button>
         <button
           type="button"
@@ -82,7 +100,7 @@ export function DateNavigator({
           aria-label="后一天"
           title="后一天"
         >
-          <IconChevronRight size={18} />
+          <IconChevronRight size={compact ? 15 : 18} />
         </button>
       </div>
 
